@@ -1,0 +1,1 @@
+((A[&rate=0.5]:1.0,B[&rate=-1.5e-3]:2.0)[&posterior=0.98765,height=1234.56789,height_95%_HPD={1000.12345,1500.67891},note="x y",flag=true]:1.5,(C:1.0,D:1.0)[&height=500.5]:2.0,E:3.0)[&posterior=1,height=2000.5,height_95%_HPD={1800.1,2100.9}];

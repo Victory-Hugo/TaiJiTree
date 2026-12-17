@@ -1,0 +1,1120 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TaiJiTree Studio</title>
+<link rel="icon" type="image/svg+xml" href="../img/taijitree.svg">
+<script>
+(() => {
+  let mode = "system", accent = null;
+  try { const saved = localStorage.getItem("taijitree.appearance"); if (["light", "dark", "system"].includes(saved)) mode = saved; } catch {}
+  try { const saved = localStorage.getItem("taijitree.accent"); if (/^#[\da-f]{6}$/i.test(saved)) accent = saved; } catch {}
+  const actual = mode === "system" ? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light") : mode;
+  document.documentElement.dataset.appearance = actual;
+  if (accent) {
+    const rgb = [1, 3, 5].map(i => parseInt(accent.slice(i, i + 2), 16)), dark = actual === "dark";
+    const lift = (t, c) => Math.round(c + (255 - c) * t);
+    const a = dark ? rgb.map(c => lift(0.35, c)) : rgb;
+    const style = document.documentElement.style;
+    style.setProperty("--accent", "rgb(" + a + ")");
+    style.setProperty("--accent-soft", "rgba(" + a + "," + (dark ? 0.17 : 0.12) + ")");
+  }
+})();
+</script>
+<link rel="stylesheet" href="ui.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="i-open" viewBox="0 0 24 24"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.2h7a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
+    <symbol id="i-fit" viewBox="0 0 24 24"><path d="M4 9V5h4M20 9V5h-4M4 15v4h4M20 15v4h-4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-collapse" viewBox="0 0 24 24"><path d="M5 5l7 7-7 7M12 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" transform="rotate(90 12 12)"/></symbol>
+    <symbol id="i-expand" viewBox="0 0 24 24"><path d="M5 9l7-5 7 5M5 15l7 5 7-5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M13 4.5v5M7 14.5v5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+    <symbol id="i-pulse" viewBox="0 0 24 24"><path d="M3 12h4l2.5-6 4 12 2.5-6H21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.7"/></symbol>
+    <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M3 3l18 18M9.9 5.7A9.6 9.6 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a16 16 0 0 1-3 3.6M6.1 7.6C3.9 9.2 2.5 12 2.5 12S6 18.5 12 18.5c1.3 0 2.5-.3 3.6-.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="11" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M5 15V7.5A2.5 2.5 0 0 1 7.5 5H15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4.5v10M7.5 10.5l4.5 4.5 4.5-4.5M5 19h14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-save" viewBox="0 0 24 24"><path d="M5 4.5h11l3 3V19.5H5zM8 4.5v5h7v-5M8 19.5v-6h8v6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="9" cy="10" r="1.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M4.5 17l5-4.5 3.5 3 3-2.5 4 3.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
+    <symbol id="i-vector" viewBox="0 0 24 24"><path d="M5 18.5C8 9 16 15 19 5.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><rect x="3" y="16.5" width="4" height="4" rx="1" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="17" y="3.5" width="4" height="4" rx="1" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol>
+    <symbol id="i-doc" viewBox="0 0 24 24"><path d="M7 3.5h7l4 4V19a1.5 1.5 0 0 1-1.5 1.5h-9.5A1.5 1.5 0 0 1 5.5 19V5A1.5 1.5 0 0 1 7 3.5zM14 3.5V8h4M8.5 12.5h7M8.5 16h7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+    <symbol id="i-code" viewBox="0 0 24 24"><path d="M8.5 7.5L4 12l4.5 4.5M15.5 7.5L20 12l-4.5 4.5M13.5 5.5l-3 13" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+    <symbol id="i-maximize" viewBox="0 0 24 24"><path d="M4.5 9V4.5H9M15 4.5h4.5V9M19.5 15v4.5H15M9 19.5H4.5V15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-restore" viewBox="0 0 24 24"><path d="M9 4.5V9H4.5M19.5 9H15V4.5M15 19.5V15h4.5M4.5 15H9v4.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-panel" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M9.5 5v14" stroke="currentColor" stroke-width="1.7"/></symbol>
+    <symbol id="i-dice" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/><circle cx="15" cy="9" r="1.2" fill="currentColor"/><circle cx="9" cy="15" r="1.2" fill="currentColor"/></symbol>
+    <symbol id="i-table" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M3.5 10h17M3.5 14.5h17M9.5 5v14" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 7L5 11l4 4M5 11h8.5a5 5 0 0 1 0 10H11" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-redo" viewBox="0 0 24 24"><path d="M15 7l4 4-4 4M19 11h-8.5a5 5 0 0 0 0 10H13" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-rotate" viewBox="0 0 24 24"><path d="M6 8h11l-3-3M18 16H7l3 3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-subtree" viewBox="0 0 24 24"><path d="M12 4v6.5M12 10.5l-5 4.5V20M12 10.5l5 4.5V20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="4" r="1.6" fill="currentColor"/></symbol>
+    <symbol id="i-root" viewBox="0 0 24 24"><circle cx="12" cy="6" r="2" fill="currentColor"/><path d="M12 8v5M12 13l-5 6M12 13l5 6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="5.8" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M15 15l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+    <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  </defs>
+</svg>
+
+<header id="topbar" class="glass">
+  <button id="togglePanel" class="icon-btn" type="button" aria-controls="settings" aria-expanded="true" data-i18n-title="top.settings" data-i18n-aria="top.settings"><svg class="ic"><use href="#i-panel"/></svg></button>
+  <div class="brand">
+    <img class="brand-ic" src="../img/taijitree.svg" alt="" width="26" height="26">
+    <span class="brand-name">TaiJiTree Studio</span>
+  </div>
+  <div class="actions">
+    <button id="newProject" class="btn" type="button" data-i18n-title="top.newTip"><svg class="ic"><use href="#i-doc"/></svg><span data-i18n="top.new"></span></button>
+    <div id="importWrap" class="menu-wrap">
+      <button id="importMenu" class="btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="importList" data-i18n-title="top.openTip"><svg class="ic"><use href="#i-open"/></svg><span data-i18n="top.open"></span><svg class="ic chev"><use href="#i-chevron"/></svg></button>
+      <div id="importList" class="menu glass" role="menu" data-i18n-aria="top.open" hidden>
+        <label class="field-row menu-field"><span data-i18n="import.formatLabel"></span><select id="treeFormat" data-i18n-title="import.formatTip" data-i18n-aria="import.format"><option value="auto" data-i18n="import.auto"></option><option value="newick">Newick</option><option value="nexus">NEXUS</option><option value="nhx">NHX</option><option value="beast">BEAST</option><option value="phyloxml">PhyloXML</option><option value="jplace">jplace</option><option value="phylip" data-i18n="import.phylip"></option><option value="nextstrain">Nextstrain JSON</option><option value="taijitree">Taijitree JSON</option></select></label>
+        <button id="importTree" type="button" role="menuitem"><svg class="ic"><use href="#i-open"/></svg><span class="menu-text"><span data-i18n="import.tree"></span><small data-i18n="import.treeSub"></small></span></button>
+        <button id="importProject" type="button" role="menuitem"><svg class="ic"><use href="#i-doc"/></svg><span class="menu-text"><span data-i18n="import.project"></span><small data-i18n="import.projectSub"></small></span></button>
+        <button id="importScript" type="button" role="menuitem"><svg class="ic"><use href="#i-code"/></svg><span class="menu-text"><span data-i18n="import.script"></span><small data-i18n="import.scriptSub"></small></span></button>
+      </div>
+    </div>
+    <input id="file" class="visually-hidden" type="file" tabindex="-1" aria-hidden="true" accept=".nwk,.tree,.tre,.trees,.newick,.txt,.nex,.nexus,.nhx,.xml,.phyloxml,.jplace,.phy,.ph,.json">
+    <input id="projectFile" class="visually-hidden" type="file" tabindex="-1" aria-hidden="true" accept=".gz,.taijitree">
+    <input id="scriptFile" class="visually-hidden" type="file" tabindex="-1" aria-hidden="true" accept=".R,.r,.txt">
+    <button id="fit" class="btn" type="button" data-i18n-title="top.fitTip"><svg class="ic"><use href="#i-fit"/></svg><span data-i18n="top.fit"></span></button>
+    <button id="editUndo" class="icon-btn" type="button" data-i18n-title="edit.undo" data-i18n-aria="edit.undo" disabled><svg class="ic"><use href="#i-undo"/></svg></button>
+    <button id="editRedo" class="icon-btn" type="button" data-i18n-title="edit.redo" data-i18n-aria="edit.redo" disabled><svg class="ic"><use href="#i-redo"/></svg></button>
+    <button id="toggleData" class="btn" type="button" aria-controls="dataViewer" aria-expanded="false" data-i18n-title="dv.toggleTip"><svg class="ic"><use href="#i-table"/></svg><span data-i18n="dv.title"></span></button>
+    <div id="figAddWrap" class="menu-wrap">
+      <button id="figAddMenu" class="btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="figAddList" data-i18n-title="fig.addTip"><svg class="ic"><use href="#i-panel"/></svg><span data-i18n="fig.add"></span><svg class="ic chev"><use href="#i-chevron"/></svg></button>
+      <div id="figAddList" class="menu glass" role="menu" data-i18n-aria="fig.add" hidden>
+        <button id="figAddTree" type="button" role="menuitem"><svg class="ic"><use href="#i-subtree"/></svg><span class="menu-text"><span data-i18n="fig.addTree"></span><small data-i18n="fig.addTreeSub"></small></span></button>
+        <button id="figAddMap" type="button" role="menuitem"><svg class="ic"><use href="#i-image"/></svg><span class="menu-text"><span data-i18n="fig.addMap"></span><small data-i18n="fig.addMapSub"></small></span></button>
+      </div>
+    </div>
+    <div id="canvasWrap" class="menu-wrap">
+      <button id="canvasMenu" class="btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="canvasList" data-i18n-title="canvas.tip"><svg class="ic"><use href="#i-doc"/></svg><span data-i18n="canvas.title"></span><svg class="ic chev"><use href="#i-chevron"/></svg></button>
+      <div id="canvasList" class="menu glass" role="menu" data-i18n-aria="canvas.title" hidden>
+        <button id="canvasToggle" type="button" role="menuitem"><svg class="ic"><use href="#i-doc"/></svg><span class="menu-text"><span id="canvasToggleText"></span><small data-i18n="canvas.toggleSub"></small></span></button>
+        <button id="canvasSettings" type="button" role="menuitem"><svg class="ic"><use href="#i-panel"/></svg><span class="menu-text"><span data-i18n="canvas.settings"></span><small data-i18n="canvas.settingsSub"></small></span></button>
+      </div>
+    </div>
+    <div id="canvasBar" class="canvas-bar" role="group" data-i18n-aria="canvas.title" hidden>
+      <span id="canvasSize" class="canvas-size"></span>
+      <button id="canvasZoomOut" class="icon-btn small" type="button" data-i18n-title="canvas.zoomOut" data-i18n-aria="canvas.zoomOut">−</button>
+      <span id="canvasZoom" class="canvas-zoom" data-i18n-title="canvas.zoomTip">100%</span>
+      <button id="canvasZoomIn" class="icon-btn small" type="button" data-i18n-title="canvas.zoomIn" data-i18n-aria="canvas.zoomIn">+</button>
+      <button id="canvasFit" class="btn small" type="button" data-i18n-title="canvas.fitTip"><span data-i18n="canvas.fit"></span></button>
+      <div id="canvasMode" class="segmented" role="group" data-i18n-aria="canvas.mode" data-i18n-title="canvas.modeTip">
+        <button type="button" data-value="layout" class="on" aria-pressed="true" data-i18n="canvas.layoutMode"></button>
+        <button type="button" data-value="content" aria-pressed="false" data-i18n="canvas.contentMode"></button>
+      </div>
+    </div>
+    <div id="exportWrap" class="menu-wrap">
+      <button id="exportMenu" class="btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="exportList" data-i18n-title="top.exportTip"><svg class="ic"><use href="#i-download"/></svg><span data-i18n="top.export"></span><svg class="ic chev"><use href="#i-chevron"/></svg></button>
+      <div id="exportList" class="menu glass" role="menu" data-i18n-aria="top.export" hidden>
+        <p id="exportCanvasNote" class="submenu-note" hidden></p>
+        <label id="exportDpiRow" class="field-row menu-field" hidden><span data-i18n="export.dpi"></span><span class="anno-pair"><select id="exportDpi" data-i18n-aria="export.dpi"><option value="150">150 DPI</option><option value="300" selected>300 DPI</option><option value="600">600 DPI</option><option value="custom" data-i18n="export.dpiCustom"></option></select><input id="exportDpiCustom" type="number" min="10" max="2400" step="1" value="300" data-i18n-aria="export.dpi" hidden></span></label>
+        <button id="exportPng" type="button" role="menuitem"><svg class="ic"><use href="#i-image"/></svg><span class="menu-text"><span data-i18n="export.png"></span><small data-i18n="export.pngSub"></small></span></button>
+        <button id="exportSvg" type="button" role="menuitem"><svg class="ic"><use href="#i-vector"/></svg><span class="menu-text"><span data-i18n="export.svg"></span><small data-i18n="export.svgSub"></small></span></button>
+        <button id="exportPdf" type="button" role="menuitem"><svg class="ic"><use href="#i-doc"/></svg><span class="menu-text"><span data-i18n="export.pdf"></span><small data-i18n="export.pdfSub"></small></span></button>
+        <button id="exportSvgFull" type="button" role="menuitem" aria-haspopup="menu" aria-expanded="false" aria-controls="exportFullSub" data-submenu="exportFullSub" data-full="svg"><svg class="ic"><use href="#i-vector"/></svg><span class="menu-text"><span data-i18n="export.svgFull"></span><small data-i18n="export.svgFullSub"></small></span><svg class="ic sub-chev"><use href="#i-chevron"/></svg></button>
+        <button id="exportPdfFull" type="button" role="menuitem" aria-haspopup="menu" aria-expanded="false" aria-controls="exportFullSub" data-submenu="exportFullSub" data-full="pdf"><svg class="ic"><use href="#i-doc"/></svg><span class="menu-text"><span data-i18n="export.pdfFull"></span><small data-i18n="export.pdfFullSub"></small></span><svg class="ic sub-chev"><use href="#i-chevron"/></svg></button>
+        <button id="exportTree" type="button" role="menuitem" aria-haspopup="menu" aria-expanded="false" aria-controls="exportTreeSub" data-submenu="exportTreeSub"><svg class="ic"><use href="#i-doc"/></svg><span class="menu-text"><span data-i18n="export.tree"></span><small data-i18n="export.treeSub"></small></span><svg class="ic sub-chev"><use href="#i-chevron"/></svg></button>
+        <button id="exportClades" type="button" role="menuitem" aria-haspopup="menu" aria-expanded="false" aria-controls="exportCladesSub" data-submenu="exportCladesSub"><svg class="ic"><use href="#i-doc"/></svg><span class="menu-text"><span data-i18n="export.annotations"></span><small data-i18n="export.annotationsSub"></small></span><svg class="ic sub-chev"><use href="#i-chevron"/></svg></button>
+        <button id="exportProject" type="button" role="menuitem"><svg class="ic"><use href="#i-doc"/></svg><span class="menu-text"><span data-i18n="export.project"></span><small data-i18n="export.projectSub"></small></span></button>
+      </div>
+    <div id="exportFullSub" class="menu submenu glass" role="menu" data-i18n-aria="export.fullOptions" hidden>
+      <div class="submenu-title"><span data-full="svg" data-i18n="export.svgFull"></span><span data-full="pdf" data-i18n="export.pdfFull" hidden></span></div>
+      <label class="field-row"><span data-i18n="export.labels"></span><select id="exportLabels" data-i18n-aria="export.labels"><option value="auto" data-i18n="export.labelsAuto"></option><option value="all" data-i18n="export.labelsAll"></option><option value="off" data-i18n="export.labelsOff"></option></select></label>
+      <label class="field-row"><span data-i18n="export.shape"></span><select id="exportShape" data-i18n-aria="export.shape"><option value="layout" data-i18n="export.shapeLayout"></option><option value="labels" data-i18n="export.shapeLabels"></option></select></label>
+      <button id="exportSvgFullRun" type="button" role="menuitem" class="submenu-run" data-full="svg"><span data-i18n="export.run"></span></button>
+      <button id="exportPdfFullRun" type="button" role="menuitem" class="submenu-run" data-full="pdf" hidden><span data-i18n="export.next"></span></button>
+    </div>
+    <div id="exportCladesSub" class="menu submenu glass" role="menu" data-i18n-aria="export.clades" hidden>
+      <div class="submenu-title" data-i18n="export.clades"></div>
+      <label class="field-row"><span data-i18n="export.cladesFormat"></span><select id="exportCladesFormat" data-i18n-aria="export.cladesFormat"><option value="tsv">TSV</option><option value="csv">CSV</option><option value="txt">TXT</option><option value="xlsx">Excel (.xlsx)</option></select></label>
+      <button id="exportCladesRun" type="button" role="menuitem" class="submenu-run"><span data-i18n="export.run"></span></button>
+    </div>
+    <div id="exportTreeSub" class="menu submenu glass" role="menu" data-i18n-aria="export.tree" hidden>
+      <div class="submenu-title" data-i18n="export.tree"></div>
+      <label class="field-row"><span data-i18n="export.treeFormat"></span><select id="exportTreeFormat" data-i18n-aria="export.treeFormat"><option value="newick">Newick</option><option value="nexus">NEXUS</option><option value="phyloxml">phyloXML</option></select></label>
+      <label class="field-row"><span data-i18n="export.treeScope"></span><select id="exportTreeScope" data-i18n-aria="export.treeScope"><option value="original" data-i18n="export.scopeOriginal"></option><option value="current" data-i18n="export.scopeCurrent"></option></select></label>
+      <p id="exportTreeNote" class="submenu-note"></p>
+      <button id="exportTreeRun" type="button" role="menuitem" class="submenu-run"><span data-i18n="export.run"></span></button>
+    </div>
+    </div>
+  </div>
+  <button id="stashBtn" class="btn" type="button" data-i18n-title="top.stashTip" data-i18n-aria="top.stashTip"><svg class="ic"><use href="#i-save"/></svg><span id="stashText" data-i18n="top.stash"></span></button>
+  <div id="searchWrap" class="search" role="search">
+    <svg class="ic search-ic"><use href="#i-search"/></svg>
+    <select id="searchScope" class="search-scope" data-i18n-aria="search.scope" data-i18n-title="search.scopeTip"><option value="tips" data-i18n="search.scopeTips"></option><option value="shown" data-i18n="search.scopeShown"></option></select>
+    <input id="searchInput" type="text" role="combobox" autocomplete="off" spellcheck="false" aria-autocomplete="list" aria-expanded="false" aria-controls="searchList" data-i18n-placeholder="search.placeholder" data-i18n-aria="search.label">
+    <span id="searchCount" class="search-count" aria-live="polite"></span>
+    <button id="searchPrev" class="icon-btn small up" type="button" data-i18n-title="search.prev" data-i18n-aria="search.prev" disabled><svg class="ic"><use href="#i-chevron"/></svg></button>
+    <button id="searchNext" class="icon-btn small" type="button" data-i18n-title="search.next" data-i18n-aria="search.next" disabled><svg class="ic"><use href="#i-chevron"/></svg></button>
+    <button id="searchClear" class="icon-btn small" type="button" data-i18n-title="search.clear" data-i18n-aria="search.clear" hidden><svg class="ic"><use href="#i-close"/></svg></button>
+    <div id="searchList" class="menu glass search-list" role="listbox" data-i18n-aria="search.label" hidden></div>
+  </div>
+  <div id="viewTabs" class="view-tabs" role="tablist" data-i18n-aria="view.tabs" hidden></div>
+  <div class="spacer"></div>
+  <button id="toggleDiag" class="icon-btn" type="button" aria-controls="diag" aria-expanded="false" data-i18n-title="top.diagnostics" data-i18n-aria="top.diagnostics"><svg class="ic"><use href="#i-pulse"/></svg></button>
+  <div class="menu-wrap">
+    <button id="appearanceButton" class="icon-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="appearanceMenu" data-i18n-aria="appearance.title" data-i18n-title="appearance.title">☀</button>
+    <div id="appearanceMenu" class="menu glass" role="menu" data-i18n-aria="appearance.title" hidden>
+      <button type="button" role="menuitemradio" data-appearance-mode="light"><span>☀</span><span data-i18n="appearance.light"></span></button>
+      <button type="button" role="menuitemradio" data-appearance-mode="dark"><span>☾</span><span data-i18n="appearance.dark"></span></button>
+      <button type="button" role="menuitemradio" data-appearance-mode="system"><span>◐</span><span data-i18n="appearance.system"></span></button>
+      <div class="menu-sep" role="separator"></div>
+      <div class="accent-row" role="group" data-i18n-aria="appearance.accent">
+        <span data-i18n="appearance.accent"></span>
+        <button type="button" class="swatch" role="menuitemradio" data-accent="" data-i18n-title="appearance.accentDefault" data-i18n-aria="appearance.accentDefault" style="--swatch:#0a6cff"></button>
+        <button type="button" class="swatch" role="menuitemradio" data-accent="#0e9aa7" style="--swatch:#0e9aa7" aria-label="#0e9aa7"></button>
+        <button type="button" class="swatch" role="menuitemradio" data-accent="#1a9b5b" style="--swatch:#1a9b5b" aria-label="#1a9b5b"></button>
+        <button type="button" class="swatch" role="menuitemradio" data-accent="#7a4fe0" style="--swatch:#7a4fe0" aria-label="#7a4fe0"></button>
+        <button type="button" class="swatch" role="menuitemradio" data-accent="#e0661a" style="--swatch:#e0661a" aria-label="#e0661a"></button>
+        <button type="button" class="swatch" role="menuitemradio" data-accent="#d6407f" style="--swatch:#d6407f" aria-label="#d6407f"></button>
+        <input id="accentCustom" class="swatch" type="color" value="#0a6cff" data-opaque data-i18n-title="appearance.accentCustom" data-i18n-aria="appearance.accentCustom">
+        <input id="accentHex" class="accent-hex" type="text" maxlength="7" spellcheck="false" autocomplete="off" placeholder="#RRGGBB" data-i18n-title="appearance.accentHex" data-i18n-aria="appearance.accentHex">
+      </div>
+    </div>
+  </div>
+  <div id="lang" class="segmented lang" role="group" data-i18n-aria="top.language">
+    <button type="button" data-lang="zh-CN" lang="zh-CN">中文</button>
+    <button type="button" data-lang="en" lang="en">English</button>
+  </div>
+</header>
+
+<div id="workspace">
+  <aside id="settings" class="panel glass" aria-labelledby="settingsTitle">
+    <div id="panelResize" class="panel-resize" role="separator" aria-orientation="vertical" tabindex="0" data-i18n-aria="settings.resize" data-i18n-title="settings.resize"></div>
+    <div class="panel-head">
+      <h2 id="settingsTitle" data-i18n="settings.title"></h2>
+      <span id="figCurrent" class="fig-current" aria-live="polite" hidden></span>
+    </div>
+    <div class="panel-body">
+      <section id="figGroup" class="group" hidden>
+        <h3><button id="gh-panels" class="group-head" type="button" aria-expanded="true" aria-controls="gb-panels"><span data-i18n="group.panels"></span><svg class="ic chev"><use href="#i-chevron"/></svg></button></h3>
+        <div id="gb-panels" class="group-body" role="region" aria-labelledby="gh-panels">
+          <div class="field-block"><span data-i18n="fig.active"></span>
+            <div id="figActive" class="segmented" role="group" data-i18n-aria="fig.active"></div>
+          </div>
+          <div class="field-block"><span data-i18n="fig.arrange"></span>
+            <div id="figArrange" class="segmented" role="group" data-i18n-aria="fig.arrange">
+              <button type="button" data-value="horizontal" class="on" aria-pressed="true" data-i18n="fig.horizontal"></button>
+              <button type="button" data-value="vertical" aria-pressed="false" data-i18n="fig.vertical"></button>
+            </div>
+          </div>
+          <label class="field-row" data-i18n-title="fig.legendAreaTip"><span data-i18n="fig.legendArea"></span><select id="figLegendArea" data-i18n-aria="fig.legendArea"><option value="panels" data-i18n="fig.legendArea.panels"></option><option value="right" data-i18n="fig.legendArea.right"></option><option value="bottom" data-i18n="fig.legendArea.bottom"></option></select></label>
+          <div id="figLegendOpts" hidden>
+            <label class="switch-row" data-i18n-title="fig.legendMergeTip"><span data-i18n="fig.legendMerge"></span><input id="figLegendMerge" class="switch" type="checkbox"></label>
+            <label class="field-row"><span data-i18n="legend.textSize"></span><input id="figLegendText" type="number" min="1" step="0.5" data-i18n-placeholder="props.auto"></label>
+            <label class="field-row"><span data-i18n="legend.titleSize"></span><input id="figLegendTitle" type="number" min="1" step="0.5" data-i18n-placeholder="props.auto"></label>
+            <label class="field-row"><span data-i18n="legend.spacing"></span><input id="figLegendSpacing" type="number" min="0" step="1" data-i18n-placeholder="props.auto"></label>
+          </div>
+          <button id="figRemove" class="btn wide" type="button"><svg class="ic"><use href="#i-close"/></svg><span data-i18n="fig.remove"></span></button>
+        </div>
+      </section>
+      <section id="mapBase" class="group map-sec" hidden>
+        <h3><button id="gh-mapBase" class="group-head" type="button" aria-expanded="true" aria-controls="gb-mapBase"><span data-i18n="group.mapBase"></span><svg class="ic chev"><use href="#i-chevron"/></svg></button></h3>
+        <div id="gb-mapBase" class="group-body" role="region" aria-labelledby="gh-mapBase">
+          <label class="field-row"><span data-i18n="map2.extent"></span><select id="mapExtent" data-i18n-aria="map2.extent"><option value="sites" data-i18n="map2.fitSites"></option><option value="world" data-i18n="map2.world"></option><option value="continent" data-i18n="map2.continent"></option><option value="country" data-i18n="map2.country"></option><option value="custom" data-i18n="map2.custom"></option></select></label>
+          <label id="mapContinentRow" class="field-row" hidden><span data-i18n="map2.continent"></span><select id="mapContinent"></select></label>
+          <label id="mapCountryRow" class="field-row" hidden><span data-i18n="map2.country"></span><select id="mapCountry"></select></label>
+          <div id="mapCustomRow" class="field-block" hidden><span data-i18n="map2.customBox"></span>
+            <div class="anno-row"><input id="mapLonMin" type="number" step="any" min="-180" max="180" data-i18n-title="map2.lonMin" data-i18n-aria="map2.lonMin"><input id="mapLonMax" type="number" step="any" min="-180" max="180" data-i18n-title="map2.lonMax" data-i18n-aria="map2.lonMax"></div>
+            <div class="anno-row"><input id="mapLatMin" type="number" step="any" min="-90" max="90" data-i18n-title="map2.latMin" data-i18n-aria="map2.latMin"><input id="mapLatMax" type="number" step="any" min="-90" max="90" data-i18n-title="map2.latMax" data-i18n-aria="map2.latMax"></div>
+            <button id="mapCustomApply" class="btn wide" type="button"><span data-i18n="map2.apply"></span></button>
+          </div>
+          <label class="field-row"><span data-i18n="map2.projection"></span><select id="mapProjection" data-i18n-aria="map2.projection"><option value="natural_earth" data-i18n="map2.proj.natural_earth"></option><option value="equal_earth" data-i18n="map2.proj.equal_earth"></option><option value="equirectangular" data-i18n="map2.proj.equirectangular"></option><option value="mercator" data-i18n="map2.proj.mercator"></option></select></label>
+          <label class="field-row" data-i18n-title="map2.basemapTip"><span data-i18n="map2.basemap"></span><select id="mapBasemap"><option value="offline" data-i18n="map2.basemap.offline"></option><option value="osm" data-i18n="map2.basemap.osm"></option></select></label>
+          <p id="mapBasemapNote" class="dv-hint" hidden></p>
+          <label class="field-row" data-i18n-title="map2.parallelTip"><span data-i18n="map2.parallel"></span><input id="mapParallel" type="number" min="-85" max="85" step="5" data-i18n-placeholder="map2.auto"></label>
+          <label class="field-row" data-i18n-title="map2.meridianTip"><span data-i18n="map2.meridian"></span><input id="mapMeridian" type="number" min="-180" max="180" step="5" data-i18n-placeholder="map2.auto"></label>
+          <button id="mapFit" class="btn wide" type="button"><svg class="ic"><use href="#i-fit"/></svg><span data-i18n="map2.fit"></span></button>
+          <label class="switch-row"><span data-i18n="map2.graticule"></span><input id="mapGraticule" class="switch" type="checkbox"></label>
+          <label id="mapGraticuleLabelsRow" class="switch-row" hidden><span data-i18n="map2.graticuleLabels"></span><input id="mapGraticuleLabels" class="switch" type="checkbox" checked></label>
+          <label class="field-row"><span data-i18n="map2.land"></span><input id="mapLand" type="color" value="#e6e6e6"></label>
+          <label class="field-row"><span data-i18n="map2.landBorder"></span><input id="mapLandBorder" type="color" value="#a8a8a8"></label>
+          <label class="field-row"><span data-i18n="map2.ocean"></span><input id="mapOcean" type="color" value="#ffffff"></label>
+          <p class="dv-hint" data-i18n="map2.zoomHint"></p>
+        </div>
+      </section>
+      <section id="mapLayers" class="group map-sec" hidden>
+        <h3><button id="gh-mapLayers" class="group-head" type="button" aria-expanded="true" aria-controls="gb-mapLayers"><span data-i18n="group.layers"></span><svg class="ic chev"><use href="#i-chevron"/></svg></button></h3>
+        <div id="gb-mapLayers" class="group-body" role="region" aria-labelledby="gh-mapLayers">
+          <ol id="mapLayerList" class="layer-list" data-i18n-aria="group.layers"></ol>
+          <p id="mapNoLayers" class="dv-hint" data-i18n="map2.noLayers" hidden></p>
+          <label class="field-row"><span data-i18n="layers.add"></span><select id="mapLayerAdd" data-i18n-aria="layers.add"><option value="" data-i18n="layers.addPlaceholder"></option><option value="point" data-i18n="map2.glyph.point"></option><option value="bubble" data-i18n="map2.glyph.bubble"></option><option value="pie" data-i18n="map2.glyph.pie"></option><option value="vector" data-i18n="map2.glyph.vector"></option><option value="raster" data-i18n="map2.glyph.raster"></option></select></label>
+          <input id="mapGeoFileVector" type="file" multiple hidden accept=".zip,.shp,.shx,.dbf,.prj,.cpg">
+          <input id="mapGeoFileRaster" type="file" hidden accept=".tif,.tiff,image/tiff">
+          <input id="mapGeoFileBind" type="file" multiple hidden>
+          <p id="mapGeoBusy" class="dv-hint" hidden role="status" data-i18n="geo.reading"></p>
+          <p id="mapGeoError" class="dv-hint warn" hidden role="alert"></p>
+        </div>
+      </section>
+      <section id="mapData" class="group map-sec map-layer-sec map-glyph-sec" hidden>
+        <h3><button id="gh-mapData" class="group-head" type="button" aria-expanded="true" aria-controls="gb-mapData"><span data-i18n="group.mapData"></span><span class="group-sub" id="mapLayerTag"></span><svg class="ic chev"><use href="#i-chevron"/></svg></button></h3>
+        <div id="gb-mapData" class="group-body" role="region" aria-labelledby="gh-mapData">
+          <label class="field-row"><span data-i18n="map2.layerName"></span><input id="mapLayerName" type="text" spellcheck="false" data-i18n-aria="map2.layerName"></label>
+          <div class="field-row"><span data-i18n="map2.dataset"></span><span class="anno-pair"><select id="mapDataset" data-i18n-aria="map2.dataset"></select><button id="mapOpenData" class="icon-btn small" type="button" data-i18n-title="map2.openData" data-i18n-aria="map2.openData"><svg class="ic"><use href="#i-table"/></svg></button></span></div>
+          <p id="mapNoData" class="dv-hint" data-i18n="map2.noData" hidden></p>
+          <div id="mapDataOpts" hidden>
+            <label class="field-row" data-i18n-title="map2.modeTip"><span data-i18n="map2.mode"></span><select id="mapMode"><option value="raw" data-i18n="map2.mode.raw"></option><option value="long" data-i18n="map2.mode.long"></option><option value="wide" data-i18n="map2.mode.wide"></option></select></label>
+            <p id="mapModeHint" class="dv-hint"></p>
+            <label class="field-row"><span data-i18n="map2.site"></span><select id="mapSite" class="map-col"></select></label>
+            <label class="field-row"><span data-i18n="map2.lon"></span><select id="mapLon" class="map-col"></select></label>
+            <label class="field-row"><span data-i18n="map2.lat"></span><select id="mapLat" class="map-col"></select></label>
+            <label id="mapSampleRow" class="field-row" data-i18n-title="map2.sampleTip"><span data-i18n="map2.sample"></span><select id="mapSample" class="map-col" data-optional="1"></select></label>
+            <label id="mapCategoryRow" class="field-row"><span data-i18n="map2.category"></span><select id="mapCategory" class="map-col" data-optional="1"></select></label>
+            <label id="mapCountRow" class="field-row"><span data-i18n="map2.count"></span><select id="mapCount" class="map-col"></select></label>
+            <div id="mapCategoriesRow" class="field-block"><span data-i18n="map2.categories"></span><div id="mapCategories" class="map-checks"></div></div>
+            <label class="field-row" data-i18n-title="map2.valueTip"><span data-i18n="map2.value"></span><select id="mapValue" class="map-col" data-optional="1"></select></label>
+            <label id="mapValueStatRow" class="field-row" data-i18n-title="map2.valueStatTip"><span data-i18n="map2.valueStat"></span><select id="mapValueStat"><option value="mean" data-i18n="map2.stat.mean"></option><option value="sum" data-i18n="map2.stat.sum"></option><option value="max" data-i18n="map2.stat.max"></option><option value="min" data-i18n="map2.stat.min"></option></select></label>
+            <p id="mapReport" class="dv-hint" aria-live="polite"></p>
+          </div>
+          <dl id="mapInfo" class="kv" hidden></dl>
+        </div>
+      </section>
+      <section id="mapSymbol" class="group map-sec map-layer-sec map-glyph-sec" hidden>
+        <h3><button id="gh-mapSymbol" class="group-head" type="button" aria-expanded="true" aria-controls="gb-mapSymbol"><span data-i18n="group.mapSymbol"></span><svg class="ic chev"><use href="#i-chevron"/></svg></button></h3>
+        <div id="gb-mapSymbol" class="group-body" role="region" aria-labelledby="gh-mapSymbol">
+          <p id="mapLayerType" class="dv-hint"></p>
+          <label id="mapColorByRow" class="field-row"><span data-i18n="map2.colorBy"></span><select id="mapColorBy"><option value="none" data-i18n="map2.colorBy.none"></option><option value="category" data-i18n="map2.colorBy.category"></option><option value="value" data-i18n="map2.colorBy.value"></option></select></label>
+          <p id="mapPieHint" class="dv-hint" hidden></p>
+          <label id="mapSizeByRow" class="field-row"><span data-i18n="map2.sizeBy"></span><select id="mapSizeBy"><option value="none" data-i18n="map2.sizeBy.none"></option><option value="count" data-i18n="map2.sizeBy.count"></option><option value="value" data-i18n="map2.sizeBy.value"></option></select></label>
+          <p id="mapSizeHint" class="dv-hint" hidden></p>
+          <label id="mapShapeByRow" class="field-row"><span data-i18n="map2.shapeBy"></span><select id="mapShapeBy"><option value="none" data-i18n="map2.shapeBy.none"></option><option value="category" data-i18n="map2.shapeBy.category"></option></select></label>
+          <p id="mapMappingNote" class="dv-hint warn" hidden></p>
+        </div>
+      </section>
+      <section id="mapStyle" class="group map-sec map-layer-sec map-glyph-sec" hidden>
+        <h3><button id="gh-mapStyle" class="group-head" type="button" aria-expanded="true" aria-controls="gb-mapStyle"><span data-i18n="group.mapStyle"></span><svg class="ic chev"><use href="#i-chevron"/></svg></button></h3>
+        <div id="gb-mapStyle" class="group-body" role="region" aria-labelledby="gh-mapStyle">
+          <label id="mapShapeRow" class="field-row"><span data-i18n="map2.shape"></span><select id="mapShape"><option value="circle" data-i18n="map2.shape.circle"></option><option value="triangle" data-i18n="map2.shape.triangle"></option><option value="square" data-i18n="map2.shape.square"></option><option value="diamond" data-i18n="map2.shape.diamond"></option><option value="triangle_down" data-i18n="map2.shape.triangle_down"></option></select></label>
+          <label id="mapColorRow" class="field-row"><span data-i18n="map2.color"></span><input id="mapColor" type="color" value="#1f77b4"></label>
+          <label id="mapPaletteRow" class="field-row"><span data-i18n="map.palette"></span><select id="mapPalette" data-i18n-aria="map.palette"></select></label>
+          <label id="mapValuePaletteRow" class="field-row"><span data-i18n="map.palette"></span><select id="mapValuePalette" data-i18n-aria="map.palette"></select></label>
+          <label id="mapShareRow" class="field-row" data-i18n-title="map2.shareTip"><span data-i18n="map2.share"></span><select id="mapShare"></select></label>
+          <label id="mapNaRow" class="field-row"><span data-i18n="map.na"></span><input id="mapNa" type="color" value="#7f7f7f"></label>
+          <label id="mapSizeRow" class="field-row" data-i18n-title="map2.sizeTip"><span data-i18n="map2.size"></span><input id="mapSize" type="number" min="0.1" max="50" step="any" value="3"></label>
+          <label id="mapMinSizeRow" class="field-row" data-i18n-title="map2.minSizeTip"><span data-i18n="map2.minSize"></span><input id="mapMinSize" type="number" min="0" max="80" step="any" value="0"></label>
+          <label id="mapMaxSizeRow" class="field-row" data-i18n-title="map2.sizeTip"><span data-i18n="map2.maxSize"></span><input id="mapMaxSize" type="number" min="0.1" max="80" step="any" value="10"></label>
+          <label class="field-row"><span data-i18n="fig.linkAlpha"></span><input id="mapAlpha" type="number" min="0" max="1" step="0.05" value="0.85"></label>
+          <label class="field-row"><span data-i18n="map2.border"></span><input id="mapBorder" type="color" value="#333333"></label>
+          <label class="field-row" data-i18n-title="fig.linkWidthTip"><span data-i18n="map2.borderWidth"></span><input id="mapBorderWidth" type="number" min="0" max="5" step="0.05" value="0.2"></label>
+        </div>
+      </section>
+      <section id="mapGeoData" class="group map-sec map-geo-sec" hidden>
+        <h3><button id="gh-mapGeoData" class="group-head" type="button" aria-expanded="true" aria-controls="gb-mapGeoData"><span data-i18n="group.mapGeoData"></span><span class="group-sub" id="mapGeoTag"></span><svg class="ic chev"><use href="#i-chevron"/></svg></button></h3>
+        <div id="gb-mapGeoData" class="group-body" role="region" aria-labelledby="gh-mapGeoData">
+          <label class="field-row"><span data-i18n="map2.layerName"></span><input id="mapGeoName" type="text" spellcheck="false" data-i18n-aria="map2.layerName"></label>
+          <dl id="mapGeoInfo" class="kv"></dl>
+          <p id="mapGeoNote" class="dv-hint warn" aria-live="polite" hidden></p>
+          <label id="mapGeoCrsRow" class="field-row" data-i18n-title="geo.assumeCrsTip" hidden><span data-i18n="geo.assumeCrs"></span><select id="mapGeoCrs"><option value="" data-i18n="geo.chooseCrs"></option><option value="EPSG:4326">WGS 84 (EPSG:4326)</option><option value="EPSG:3857">Web Mercator (EPSG:3857)</option></select></label>
+          <label id="mapGeoEncodingRow" class="field-row" data-i18n-title="geo.encodingTip" hidden><span data-i18n="geo.encoding"></span><select id="mapGeoEncoding"><option value="" data-i18n="geo.encodingAuto"></option><option value="utf-8">UTF-8</option><option value="gbk">GBK</option><option value="big5">Big5</option><option value="shift_jis">Shift_JIS</option><option value="euc-kr">EUC-KR</option><option value="windows-1252">Windows-1252</option></select></label>
+          <div class="field-row"><button id="mapGeoBind" class="btn" type="button" data-i18n="geo.bind" hidden></button><button id="mapGeoSiblings" class="btn" type="button" data-i18n="geo.siblings" hidden></button><button id="mapGeoFit" class="btn" type="button" data-i18n="geo.fit"></button></div>
+        </div>
+      </section>
+      <section id="mapGeoStyle" class="group map-sec map-geo-sec" hidden>
+        <h3><button id="gh-mapGeoStyle" class="group-head" type="button" aria-expanded="true" aria-controls="gb-mapGeoStyle"><span data-i18n="group.mapGeoStyle"></span><svg class="ic chev"><use href="#i-chevron"/></svg></button></h3>
+        <div id="gb-mapGeoStyle" class="group-body" role="region" aria-labelledby="gh-mapGeoStyle">
+          <div id="mapGeoVector">
+            <label id="mapGeoColorByRow" class="field-row"><span data-i18n="map2.colorBy"></span><select id="mapGeoColorBy"><option value="none" data-i18n="map2.colorBy.none"></option><option value="category" data-i18n="map2.colorBy.category"></option><option value="value" data-i18n="map2.colorBy.value"></option></select></label>
+            <label id="mapGeoFieldRow" class="field-row"><span data-i18n="geo.field"></span><select id="mapGeoField"></select></label>
+            <label id="mapGeoColorRow" class="field-row"><span data-i18n="map2.color"></span><input id="mapGeoColor" type="color" value="#dce8f2"></label>
+            <label id="mapGeoPaletteRow" class="field-row"><span data-i18n="map.palette"></span><select id="mapGeoPalette" data-i18n-aria="map.palette"></select></label>
+            <label id="mapGeoValuePaletteRow" class="field-row"><span data-i18n="map.palette"></span><select id="mapGeoValuePalette" data-i18n-aria="map.palette"></select></label>
+            <label id="mapGeoNaRow" class="field-row"><span data-i18n="map.na"></span><input id="mapGeoNa" type="color" value="#7f7f7f"></label>
+            <label id="mapGeoShapeRow" class="field-row"><span data-i18n="map2.shape"></span><select id="mapGeoShape"><option value="circle" data-i18n="map2.shape.circle"></option><option value="triangle" data-i18n="map2.shape.triangle"></option><option value="square" data-i18n="map2.shape.square"></option><option value="diamond" data-i18n="map2.shape.diamond"></option><option value="triangle_down" data-i18n="map2.shape.triangle_down"></option></select></label>
+            <label id="mapGeoSizeRow" class="field-row"><span data-i18n="map2.size"></span><input id="mapGeoSize" type="number" min="0.1" max="50" step="any" value="2"></label>
+            <label class="field-row"><span data-i18n="fig.linkAlpha"></span><input id="mapGeoAlpha" type="number" min="0" max="1" step="0.05" value="1"></label>
+            <label id="mapGeoBorderRow" class="field-row"><span data-i18n="map2.border"></span><input id="mapGeoBorder" type="color" value="#8795a3"></label>
+            <label class="field-row" data-i18n-title="fig.linkWidthTip"><span data-i18n="map2.borderWidth"></span><input id="mapGeoLinewidth" type="number" min="0" max="5" step="0.05" value="0.2"></label>
+          </div>
+          <div id="mapGeoRaster">
+            <label class="field-row"><span data-i18n="geo.mode"></span><select id="mapGeoMode"><option value="auto" data-i18n="geo.mode.auto"></option><option value="rgb" data-i18n="geo.mode.rgb"></option><option value="continuous" data-i18n="geo.mode.continuous"></option><option value="categorical" data-i18n="geo.mode.categorical"></option></select></label>
+            <p id="mapGeoModeNow" class="dv-hint"></p>
+            <label id="mapGeoBandRow" class="field-row"><span data-i18n="geo.band"></span><select id="mapGeoBand"></select></label>
+            <div id="mapGeoRgbRow" class="field-row"><span data-i18n="geo.rgbBands"></span><span class="anno-pair"><select id="mapGeoBandR" data-i18n-aria="geo.bandR"></select><select id="mapGeoBandG" data-i18n-aria="geo.bandG"></select><select id="mapGeoBandB" data-i18n-aria="geo.bandB"></select></span></div>
+            <div id="mapGeoRangeRow" class="field-row" data-i18n-title="geo.rangeTip"><span data-i18n="geo.range"></span><span class="anno-pair"><input id="mapGeoMin" type="number" step="any" data-i18n-aria="geo.rangeMin"><input id="mapGeoMax" type="number" step="any" data-i18n-aria="geo.rangeMax"></span></div>
+            <label id="mapGeoRPaletteRow" class="field-row"><span data-i18n="map.palette"></span><select id="mapGeoRValuePalette" data-i18n-aria="map.palette"></select></label>
+            <label id="mapGeoRCatPaletteRow" class="field-row"><span data-i18n="map.palette"></span><select id="mapGeoRPalette" data-i18n-aria="map.palette"></select></label>
+            <label class="field-row"><span data-i18n="fig.linkAlpha"></span><input id="mapGeoRAlpha" type="number" min="0" max="1" step="0.05" value="1"></label>
+            <label class="field-row" data-i18n-title="geo.resampleTip"><span data-i18n="geo.resample"></span><select id="mapGeoResample"><option value="auto" data-i18n="geo.resample.auto"></option><option value="nearest" data-i18n="geo.resample.nearest"></option><option value="bilinear" data-i18n="geo.resample.bilinear"></option></select></label>
+            <label class="field-row" data-i18n-title="geo.nodataTip"><span data-i18n="geo.nodata"></span><input id="mapGeoNodata" type="number" step="any" data-i18n-aria="geo.nodata"></label>
+            <p id="mapGeoRasterNote" class="dv-hint warn" hidden></p>
+          </div>
+        </div>
+      </section>
+      <section id="mapLayerLegend" class="group map-sec map-layer-sec" hidden>
+        <h3><button id="gh-mapLayerLegend" class="group-head" type="button" aria-expanded="true" aria-controls="gb-mapLayerLegend"><span data-i18n="group.mapLayerLegend"></span><svg class="ic chev"><use href="#i-chevron"/></svg></button></h3>
+        <div id="gb-mapLayerLegend" class="group-body" role="region" aria-labelledby="gh-mapLayerLegend">
+          <div id="mapLegendList" class="legend-list"></div>
+        </div>
+      </section>
+      <section id="mapLegend" class="group map-sec" hidden>
+        <h3><button id="gh-mapLegend" class="group-head" type="button" aria-expanded="false" aria-controls="gb-mapLegend"><span data-i18n="group.mapLegendLayout"></span><svg class="ic chev"><use href="#i-chevron"/></svg></button></h3>
+        <div id="gb-mapLegend" class="group-body" role="region" aria-labelledby="gh-mapLegend" hidden>
+          <label class="field-row"><span data-i18n="legend.position"></span><select id="mapLegendPos" data-i18n-aria="legend.position"><option value="topright" data-i18n="legend.topright"></option><option value="topleft" data-i18n="legend.topleft"></option><option value="bottomright" data-i18n="legend.bottomright"></option><option value="bottomleft" data-i18n="legend.bottomleft"></option><option value="right" data-i18n="legend.outRight"></option><option value="bottom" data-i18n="legend.outBottom"></option><option value="none" data-i18n="legend.none"></option></select></label>
+          <label class="field-row"><span data-i18n="legend.direction"></span><select id="mapLegendDir" data-i18n-aria="legend.direction"><option value="" data-i18n="props.auto"></option><option value="vertical" data-i18n="legend.vertical"></option><option value="horizontal" data-i18n="legend.horizontal"></option></select></label>
+          <label class="field-row"><span data-i18n="legend.ncol"></span><input id="mapLegendNcol" type="number" min="1" max="20" step="1" data-i18n-placeholder="props.auto"></label>
+          <label class="field-row"><span data-i18n="legend.textSize"></span><input id="mapLegendText" type="number" min="1" step="0.5" data-i18n-placeholder="props.auto"></label>
+          <label class="field-row"><span data-i18n="legend.titleSize"></span><input id="mapLegendTitle" type="number" min="1" step="0.5" data-i18n-placeholder="props.auto"></label>
+          <label class="field-row"><span data-i18n="legend.keySize"></span><input id="mapLegendKey" type="number" min="1" step="0.5" data-i18n-placeholder="props.auto"></label>
+          <label class="field-row"><span data-i18n="legend.spacing"></span><input id="mapLegendSpacing" type="number" min="0" step="1" data-i18n-placeholder="props.auto"></label>
+          <button id="mapLegendReset" class="btn wide" type="button" data-i18n-title="legend.resetTip"><span data-i18n="legend.reset"></span></button>
+        </div>
+      </section>
+      <section class="group">
+        <h3><button id="gh-layout" class="group-head" type="button" aria-expanded="true" aria-controls="gb-layout"><span data-i18n="group.layout"></span><svg class="ic chev"><use href="#i-chevron"/></svg></button></h3>
+        <div id="gb-layout" class="group-body" role="region" aria-labelledby="gh-layout">
+          <div id="layoutMode" class="segmented grid2" role="group" data-i18n-aria="group.layout">
+            <button type="button" data-value="rectangular" class="on" aria-pressed="true" data-i18n="layout.rectangular"></button>
+            <button type="button" data-value="fan" aria-pressed="false" data-i18n="layout.fan"></button>
+            <button type="button" data-value="circular" aria-pressed="false" data-i18n="layout.circular"></button>
+            <button type="button" data-value="ape" aria-pressed="false" data-i18n="layout.ape"></button>
+            <button type="button" data-value="radial" aria-pressed="false" data-i18n="layout.radial"></button>
+            <button type="button" data-value="inward_circular" aria-pressed="false" data-i18n="layout.inward_circular"></button>
+            <button type="button" data-value="slanted" aria-pressed="false" data-i18n="layout.slanted"></button>
+            <button type="button" data-value="dendrogram" aria-pressed="false" data-i18n="layout.dendrogram"></button>
+          </div>
+          <label class="switch-row" data-i18n-title="layout.ladderizeTip"><span data-i18n="layout.ladderize"></span><input id="ladderize" class="switch" type="checkbox"></label>
+          <div class="field-block orient-block" id="orientBlock"><span data-i18n="orient.title"></span>
+            <div class="orient-group"><span class="orient-label" data-i18n="orient.rotate"></span>
+            <div class="orient-actions">
+              <button id="rotateLeft" class="btn small" type="button" data-i18n-title="orient.left" data-i18n-aria="orient.left">↺ 90°</button>
+              <button id="rotateRight" class="btn small" type="button" data-i18n-title="orient.right" data-i18n-aria="orient.right">↻ 90°</button>
+              <button id="orientReset" class="btn small" type="button" data-i18n="orient.reset"></button>
+            </div></div>
+            <label id="rotateAngleRow" class="field-row" hidden><span data-i18n="orient.angle"></span><input id="rotateAngle" type="number" min="0" max="359" step="1" value="0"></label>
+            <div class="orient-group"><span class="orient-label" data-i18n="orient.mirror"></span>
+            <div id="mirrorMode" class="segmented orient-mirror" role="group" data-i18n-aria="orient.mirror">
+              <button type="button" data-value="none" class="on" aria-pressed="true" data-i18n="orient.mirrorNone"></button>
+              <button type="button" data-value="horizontal" aria-pressed="false" data-i18n="orient.mirrorH"></button>
+              <button type="button" data-value="vertical" aria-pressed="false" data-i18n="orient.mirrorV"></button>
+            </div></div>
+          </div>
+          <label class="slider-row" id="curvatureRow" data-i18n-title="layout.curvatureTip"><span class="slider-head"><span data-i18n="layout.curvature"></span><output id="curvatureValue" for="curvature">0.00</output></span><input id="curvature" type="range" min="0" max="1" step="0.01" value="0"></label>
+          <p id="curvatureHint" class="dv-hint" data-i18n="layout.curvatureOff" hidden></p>
+          <button id="resetRoot" class="btn wide" type="button" hidden><svg class="ic"><use href="#i-root"/></svg><span data-i18n="layout.resetRoot"></span></button>
+          <label id="openAngleField" class="field-row" hidden><span data-i18n="layout.openAngle"></span><input id="openAngle" type="number" value="15" min="0" max="359" step="1"></label>
+        </div>
+      </section>
+      <section class="group">
+        <h3><button id="gh-layers" class="group-head" type="button" aria-expanded="true" aria-controls="gb-layers"><span data-i18n="group.layers"></span><svg class="ic chev"><use href="#i-chevron"/></svg></button></h3>
+        <div id="gb-layers" class="group-body" role="region" aria-labelledby="gh-layers">
+          <ol id="layerList" class="layer-list" data-i18n-aria="group.layers"></ol>
+        </div>
+      </section>
+      <section class="group">
+        <h3><button id="gh-layerAdd" class="group-head" type="button" aria-expanded="true" aria-controls="gb-layerAdd"><span data-i18n="layers.add"></span><svg class="ic chev"><use href="#i-chevron"/></svg></button></h3>
+        <div id="gb-layerAdd" class="group-body" role="region" aria-labelledby="gh-layerAdd">
+          <label class="field-row layer-add"><select id="layerAdd" data-i18n-aria="layers.add"></select></label>
+        </div>
+      </section>
+      <section id="grp-wedges" class="group" hidden>
+        <h3><button id="gh-wedges" class="group-head" type="button" aria-expanded="false" aria-controls="gb-wedges"><span id="wedgeTitle"></span><svg class="ic chev"><use href="#i-chevron"/></svg></button></h3>
+        <div id="gb-wedges" class="group-body" role="region" aria-labelledby="gh-wedges" hidden>
+          <label class="switch-row" data-i18n-title="collapse.isoscelesTip"><span data-i18n="collapse.isosceles"></span><input id="wedgeCentered" class="switch" type="checkbox"></label>
+          <ol id="wedgeList" class="layer-list"></ol>
+        </div>
+      </section>
+      <section id="grp-nodeTexts" class="group" hidden>
+        <h3><button id="gh-nodeTexts" class="group-head" type="button" aria-expanded="false" aria-controls="gb-nodeTexts"><span id="nodeTextTitle"></span><svg class="ic chev"><use href="#i-chevron"/></svg></button></h3>
+        <div id="gb-nodeTexts" class="group-body" role="region" aria-labelledby="gh-nodeTexts" hidden>
+          <ol id="nodeTextList" class="layer-list" data-i18n-aria="layer.type.annotation_text"></ol>
+        </div>
+      </section>
+      <section class="group">
+        <h3><button id="gh-remove" class="group-head" type="button" aria-expanded="false" aria-controls="gb-remove"><span data-i18n="remove.title"></span><svg class="ic chev"><use href="#i-chevron"/></svg></button></h3>
+        <div id="gb-remove" class="group-body" role="region" aria-labelledby="gh-remove" hidden>
+          <textarea id="removeIds" class="remove-ids" rows="4" spellcheck="false" data-i18n-placeholder="remove.placeholder" data-i18n-aria="remove.title"></textarea>
+          <div class="anno-row tip-id-actions">
+            <button id="removeFromSearch" class="btn" type="button" data-i18n="remove.fromSearch"></button>
+            <button id="removeFromFile" class="btn" type="button" data-i18n="remove.fromFile"></button>
+            <button id="removeClear" class="btn" type="button" data-i18n="remove.clear"></button>
+          </div>
+          <input id="removeFile" type="file" accept=".txt,.tsv,.csv,text/plain" hidden>
+          <p id="removePreview" class="dv-hint" aria-live="polite"></p>
+          <label class="switch-row" data-i18n-title="collapse.keepStateTip"><span data-i18n="collapse.keepState"></span><input id="removeKeepCollapse" class="switch" type="checkbox" checked></label>
+          <p id="removeInherit" class="dv-hint" aria-live="polite" hidden></p>
+          <button id="removeConfirm" class="btn wide" type="button" disabled><svg class="ic"><use href="#i-close"/></svg><span data-i18n="remove.confirm"></span></button>
+        </div>
+      </section>
+      <section class="group">
+        <h3><button id="gh-keep" class="group-head" type="button" aria-expanded="false" aria-controls="gb-keep"><span data-i18n="keep.title"></span><svg class="ic chev"><use href="#i-chevron"/></svg></button></h3>
+        <div id="gb-keep" class="group-body" role="region" aria-labelledby="gh-keep" hidden>
+          <textarea id="keepIds" class="remove-ids" rows="4" spellcheck="false" data-i18n-placeholder="keep.placeholder" data-i18n-aria="keep.title"></textarea>
+          <div class="anno-row tip-id-actions">
+            <button id="keepFromSearch" class="btn" type="button" data-i18n="remove.fromSearch"></button>
+            <button id="keepFromFile" class="btn" type="button" data-i18n="remove.fromFile"></button>
+            <button id="keepClear" class="btn" type="button" data-i18n="remove.clear"></button>
+          </div>
+          <input id="keepFile" type="file" accept=".txt,.tsv,.csv,text/plain" hidden>
+          <p id="keepPreview" class="dv-hint" aria-live="polite"></p>
+          <label class="switch-row" data-i18n-title="collapse.keepStateTip"><span data-i18n="collapse.keepState"></span><input id="keepKeepCollapse" class="switch" type="checkbox" checked></label>
+          <p id="keepInherit" class="dv-hint" aria-live="polite" hidden></p>
+          <button id="keepConfirm" class="btn wide" type="button" disabled><svg class="ic"><use href="#i-subtree"/></svg><span data-i18n="keep.confirm"></span></button>
+        </div>
+      </section>
+      <section id="grp-tipLabels" class="group layer-sec" hidden>
+        <h3><button id="gh-tipLabels" class="group-head" type="button" aria-expanded="true" aria-controls="gb-tipLabels"><span data-i18n="group.tipLabels"></span><svg class="ic chev"><use href="#i-chevron"/></svg></button></h3>
+        <div id="gb-tipLabels" class="group-body" role="region" aria-labelledby="gh-tipLabels">
+          <label class="field-row"><span data-i18n="marks.fontsize"></span><input id="tipLabelsSize" type="number" min="0" step="0.5" data-i18n-placeholder="props.auto"></label>
+          <label id="tipLabelsColorRow" class="field-row"><span data-i18n="marks.color"></span><input id="tipLabelsColor" type="color" value="#000000"></label>
+          <label class="field-row"><span data-i18n="map.by"></span><select id="tipLabelsBy" data-i18n-aria="map.by"></select></label>
+          <div id="tipLabelsMapOpts" hidden>
+            <label class="field-row"><span data-i18n="map.palette"></span><select id="tipLabelsPalette" data-i18n-aria="map.palette"></select></label>
+            <label class="field-row"><span data-i18n="map.na"></span><input id="tipLabelsNa" type="color" value="#7f7f7f"></label>
+          </div>
+          <label class="switch-row"><span data-i18n="marks.align"></span><input id="tipLabelsAlign" class="switch" type="checkbox"></label>
+          <label class="field-row"><span data-i18n="marks.hjust"></span><input id="tipLabelsHjust" type="number" step="0.1" data-i18n-placeholder="props.auto"></label>
+          <label class="field-row"><span data-i18n="marks.vjust"></span><input id="tipLabelsVjust" type="number" step="0.1" data-i18n-placeholder="props.auto"></label>
+        </div>
+      </section>
+      <section id="grp-tipPointLines" class="group layer-sec" hidden>
+        <h3><button id="gh-tipLines" class="group-head" type="button" aria-expanded="true" aria-controls="gb-tipLines"><span data-i18n="group.tipLines"></span><svg class="ic chev"><use href="#i-chevron"/></svg></button></h3>
+        <div id="gb-tipLines" class="group-body" role="region" aria-labelledby="gh-tipLines">
+          <label class="field-row"><span data-i18n="marks.linewidth"></span><input id="tipPointLinesSize" type="number" min="0" step="0.1" data-i18n-placeholder="props.auto"></label>
+          <label class="field-row"><span data-i18n="marks.linetype"></span><select id="tipPointLinesType" data-i18n-aria="marks.linetype"><option value="solid" data-i18n="lt.solid"></option><option value="dashed" data-i18n="lt.dashed"></option><option value="dotted" data-i18n="lt.dotted"></option><option value="dotdash" data-i18n="lt.dotdash"></option><option value="longdash" data-i18n="lt.longdash"></option><option value="twodash" data-i18n="lt.twodash"></option></select></label>
+          <label class="switch-row"><span data-i18n="marks.inherit"></span><input id="tipPointLinesInherit" class="switch" type="checkbox" checked></label>
+          <div id="tipPointLinesOwn" hidden>
+          <label id="tipPointLinesColorRow" class="field-row"><span data-i18n="marks.color"></span><input id="tipPointLinesColor" type="color" value="#000000"></label>
+          <label class="field-row"><span data-i18n="map.by"></span><select id="tipPointLinesBy" data-i18n-aria="map.by"></select></label>
+          <div id="tipPointLinesMapOpts" hidden>
+            <label class="field-row"><span data-i18n="map.palette"></span><select id="tipPointLinesPalette" data-i18n-aria="map.palette"></select></label>
+            <label class="field-row"><span data-i18n="map.na"></span><input id="tipPointLinesNa" type="color" value="#7f7f7f"></label>
+          </div>
+          </div>
+        </div>
+      </section>
+      <section id="grp-tipPoints" class="group layer-sec" hidden>
+        <h3><button id="gh-tipSymbols" class="group-head" type="button" aria-expanded="true" aria-controls="gb-tipSymbols"><span data-i18n="group.tipSymbols"></span><svg class="ic chev"><use href="#i-chevron"/></svg></button></h3>
+        <div id="gb-tipSymbols" class="group-body" role="region" aria-labelledby="gh-tipSymbols">
+          <label class="field-row"><span data-i18n="marks.size"></span><input id="tipPointsSize" type="number" min="0" step="0.5" data-i18n-placeholder="props.auto"></label>
+          <label id="tipPointsColorRow" class="field-row"><span data-i18n="marks.color"></span><input id="tipPointsColor" type="color" value="#000000"></label>
+          <label class="field-row"><span data-i18n="map.by"></span><select id="tipPointsBy" data-i18n-aria="map.by"></select></label>
+          <div id="tipPointsMapOpts" hidden>
+            <label class="field-row"><span data-i18n="map.palette"></span><select id="tipPointsPalette" data-i18n-aria="map.palette"></select></label>
+            <label class="field-row"><span data-i18n="map.na"></span><input id="tipPointsNa" type="color" value="#7f7f7f"></label>
+          </div>
+          <label class="field-row"><span data-i18n="marks.shape"></span><select id="tipPointsShape" data-i18n-aria="marks.shape">
+              <option value="16" data-i18n="pch.dot"></option>
+              <option value="1" data-i18n="pch.open_circle"></option>
+              <option value="17" data-i18n="pch.triangle"></option>
+              <option value="2" data-i18n="pch.open_triangle"></option>
+              <option value="15" data-i18n="pch.square"></option>
+              <option value="0" data-i18n="pch.open_square"></option>
+              <option value="3" data-i18n="pch.plus"></option>
+              <option value="4" data-i18n="pch.cross"></option>
+            </select></label>
+        </div>
+      </section>
+      <section id="grp-nodePoints" class="group layer-sec" hidden>
+        <h3><button id="gh-nodeSymbols" class="group-head" type="button" aria-expanded="true" aria-controls="gb-nodeSymbols"><span data-i18n="group.nodeSymbols"></span><svg class="ic chev"><use href="#i-chevron"/></svg></button></h3>
+        <div id="gb-nodeSymbols" class="group-body" role="region" aria-labelledby="gh-nodeSymbols">
+          <label class="field-row"><span data-i18n="marks.size"></span><input id="nodePointsSize" type="number" min="0" step="0.5" data-i18n-placeholder="props.auto"></label>
+          <label id="nodePointsColorRow" class="field-row"><span data-i18n="marks.color"></span><input id="nodePointsColor" type="color" value="#000000"></label>
+          <label class="field-row"><span data-i18n="map.by"></span><select id="nodePointsBy" data-i18n-aria="map.by"></select></label>
+          <div id="nodePointsMapOpts" hidden>
+            <label class="field-row"><span data-i18n="map.palette"></span><select id="nodePointsPalette" data-i18n-aria="map.palette"></select></label>
+            <label class="field-row"><span data-i18n="map.na"></span><input id="nodePointsNa" type="color" value="#7f7f7f"></label>
+          </div>
+          <label class="field-row"><span data-i18n="marks.shape"></span><select id="nodePointsShape" data-i18n-aria="marks.shape">
+              <option value="16" data-i18n="pch.dot"></option>
+              <option value="1" data-i18n="pch.open_circle"></option>
+              <option value="17" data-i18n="pch.triangle"></option>
+              <option value="2" data-i18n="pch.open_triangle"></option>
+              <option value="15" data-i18n="pch.square"></option>
+              <option value="0" data-i18n="pch.open_square"></option>
+              <option value="3" data-i18n="pch.plus"></option>
+              <option value="4" data-i18n="pch.cross"></option>
+            </select></label>
+        </div>
+      </section>
+      <section id="grp-nodeLabels" class="group layer-sec" hidden>
+        <h3><button id="gh-nodeLabels" class="group-head" type="button" aria-expanded="true" aria-controls="gb-nodeLabels"><span data-i18n="group.nodeLabels"></span><svg class="ic chev"><use href="#i-chevron"/></svg></button></h3>
+        <div id="gb-nodeLabels" class="group-body" role="region" aria-labelledby="gh-nodeLabels">
+          <label class="field-row"><span data-i18n="marks.fontsize"></span><input id="nodeLabelsSize" type="number" min="0" step="0.5" data-i18n-placeholder="props.auto"></label>
+          <label class="field-row"><span data-i18n="marks.hjust"></span><input id="nodeLabelsHjust" type="number" step="0.1"></label>
+          <label id="nodeLabelsColorRow" class="field-row"><span data-i18n="marks.color"></span><input id="nodeLabelsColor" type="color" value="#000000"></label>
+          <label class="field-row"><span data-i18n="map.by"></span><select id="nodeLabelsBy" data-i18n-aria="map.by"></select></label>
+          <div id="nodeLabelsMapOpts" hidden>
+            <label class="field-row"><span data-i18n="map.palette"></span><select id="nodeLabelsPalette" data-i18n-aria="map.palette"></select></label>
+            <label class="field-row"><span data-i18n="map.na"></span><input id="nodeLabelsNa" type="color" value="#7f7f7f"></label>
+          </div>
+        </div>
+      </section>
+      <section id="grp-branchLengths" class="group layer-sec" hidden>
+        <h3><button id="gh-branchLengths" class="group-head" type="button" aria-expanded="true" aria-controls="gb-branchLengths"><span data-i18n="group.branchLengths"></span><svg class="ic chev"><use href="#i-chevron"/></svg></button></h3>
+        <div id="gb-branchLengths" class="group-body" role="region" aria-labelledby="gh-branchLengths">
+          <p id="branchLengthsHint" class="hint" data-i18n="marks.layoutOnly" hidden></p>
+          <label class="field-row"><span data-i18n="marks.fontsize"></span><input id="branchLengthsSize" type="number" min="0" step="0.5" data-i18n-placeholder="props.auto"></label>
+          <label class="field-row"><span data-i18n="marks.digits"></span><input id="branchLengthsDigits" type="number" min="0" max="10" step="1"></label>
+          <label class="field-row"><span data-i18n="marks.vjust"></span><input id="branchLengthsVjust" type="number" step="0.1"></label>
+          <label id="branchLengthsColorRow" class="field-row"><span data-i18n="marks.color"></span><input id="branchLengthsColor" type="color" value="#000000"></label>
+          <label class="field-row"><span data-i18n="map.by"></span><select id="branchLengthsBy" data-i18n-aria="map.by"></select></label>
+          <div id="branchLengthsMapOpts" hidden>
+            <label class="field-row"><span data-i18n="map.palette"></span><select id="branchLengthsPalette" data-i18n-aria="map.palette"></select></label>
+            <label class="field-row"><span data-i18n="map.na"></span><input id="branchLengthsNa" type="color" value="#7f7f7f"></label>
+          </div>
+        </div>
+      </section>
+      <section id="grp-rootPoint" class="group layer-sec" hidden>
+        <h3><button id="gh-rootPoint" class="group-head" type="button" aria-expanded="true" aria-controls="gb-rootPoint"><span data-i18n="group.rootPoint"></span><svg class="ic chev"><use href="#i-chevron"/></svg></button></h3>
+        <div id="gb-rootPoint" class="group-body" role="region" aria-labelledby="gh-rootPoint">
+          <label class="field-row"><span data-i18n="marks.size"></span><input id="rootPointSize" type="number" min="0" step="0.5" data-i18n-placeholder="props.auto"></label>
+          <label id="rootPointColorRow" class="field-row"><span data-i18n="marks.color"></span><input id="rootPointColor" type="color" value="#000000"></label>
+          <label class="field-row"><span data-i18n="map.by"></span><select id="rootPointBy" data-i18n-aria="map.by"></select></label>
+          <div id="rootPointMapOpts" hidden>
+            <label class="field-row"><span data-i18n="map.palette"></span><select id="rootPointPalette" data-i18n-aria="map.palette"></select></label>
+            <label class="field-row"><span data-i18n="map.na"></span><input id="rootPointNa" type="color" value="#7f7f7f"></label>
+          </div>
+          <label class="field-row"><span data-i18n="marks.shape"></span><select id="rootPointShape" data-i18n-aria="marks.shape">
+              <option value="16" data-i18n="pch.dot"></option>
+              <option value="1" data-i18n="pch.open_circle"></option>
+              <option value="17" data-i18n="pch.triangle"></option>
+              <option value="2" data-i18n="pch.open_triangle"></option>
+              <option value="15" data-i18n="pch.square"></option>
+              <option value="0" data-i18n="pch.open_square"></option>
+              <option value="3" data-i18n="pch.plus"></option>
+              <option value="4" data-i18n="pch.cross"></option>
+            </select></label>
+        </div>
+      </section>
+      <section id="grp-rootEdge" class="group layer-sec" hidden>
+        <h3><button id="gh-rootEdge" class="group-head" type="button" aria-expanded="true" aria-controls="gb-rootEdge"><span data-i18n="group.rootEdge"></span><svg class="ic chev"><use href="#i-chevron"/></svg></button></h3>
+        <div id="gb-rootEdge" class="group-body" role="region" aria-labelledby="gh-rootEdge">
+          <p id="rootEdgeHint" class="hint" data-i18n="marks.rootEdgeHint" hidden></p>
+          <label class="field-row"><span data-i18n="marks.rootEdgeLen"></span><input id="rootEdgeLen" type="number" min="0" step="0.01"></label>
+          <label class="field-row"><span data-i18n="marks.linewidth"></span><input id="rootEdgeSize" type="number" min="0" step="0.1" data-i18n-placeholder="props.auto"></label>
+          <label class="field-row"><span data-i18n="marks.linetype"></span><select id="rootEdgeType" data-i18n-aria="marks.linetype"><option value="solid" data-i18n="lt.solid"></option><option value="dashed" data-i18n="lt.dashed"></option><option value="dotted" data-i18n="lt.dotted"></option><option value="dotdash" data-i18n="lt.dotdash"></option><option value="longdash" data-i18n="lt.longdash"></option><option value="twodash" data-i18n="lt.twodash"></option></select></label>
+          <label class="field-row"><span data-i18n="marks.alpha"></span><input id="rootEdgeAlpha" type="number" min="0" max="1" step="0.1"></label>
+          <label class="field-row"><span data-i18n="marks.lineend"></span><select id="rootEdgeEnd" data-i18n-aria="marks.lineend"><option value="round" data-i18n="end.round"></option><option value="butt" data-i18n="end.butt"></option><option value="square" data-i18n="end.square"></option></select></label>
+          <label class="field-row"><span data-i18n="marks.color"></span><input id="rootEdgeColor" type="color" value="#000000"></label>
+        </div>
+      </section>
+      <div id="layerSections"></div>
+      <section class="group">
+        <h3><button id="gh-rename" class="group-head" type="button" aria-expanded="false" aria-controls="gb-rename"><span data-i18n="group.rename"></span><svg class="ic chev"><use href="#i-chevron"/></svg></button></h3>
+        <div id="gb-rename" class="group-body" role="region" aria-labelledby="gh-rename" hidden>
+          <p class="hint" data-i18n="rename.hint"></p>
+          <p id="renameEmpty" class="hint" data-i18n="rename.noTables" hidden></p>
+          <label class="field-row"><span data-i18n="rename.table"></span><select id="renameTable" data-i18n-aria="rename.table"></select></label>
+          <label class="field-row"><span data-i18n="rename.id"></span><select id="renameId" data-i18n-aria="rename.id"></select></label>
+          <label class="field-row"><span data-i18n="rename.name"></span><select id="renameName" data-i18n-aria="rename.name"></select></label>
+          <div id="renamePreview" class="hint" aria-live="polite"></div>
+          <button id="renameReset" class="btn wide" type="button"><span data-i18n="rename.reset"></span></button>
+        </div>
+      </section>
+      <section class="group">
+        <h3><button id="gh-legend" class="group-head" type="button" aria-expanded="false" aria-controls="gb-legend"><span data-i18n="group.legend"></span><svg class="ic chev"><use href="#i-chevron"/></svg></button></h3>
+        <div id="gb-legend" class="group-body" role="region" aria-labelledby="gh-legend" hidden>
+          <p id="legendEmpty" class="hint" data-i18n="legend.empty" hidden></p>
+          <div id="legendList" class="legend-list" hidden></div>
+          <h4 class="anno-sub" data-i18n="legend.global"></h4>
+          <label class="field-row"><span data-i18n="legend.position"></span><select id="legendPos" data-i18n-aria="legend.position">
+              <option value="right" data-i18n="legend.right"></option>
+              <option value="left" data-i18n="legend.left"></option>
+              <option value="top" data-i18n="legend.top"></option>
+              <option value="bottom" data-i18n="legend.bottom"></option>
+              <option value="none" data-i18n="legend.none"></option>
+            </select></label>
+          <label class="field-row"><span data-i18n="legend.hjust"></span><input id="legendHjust" type="number" step="1" value="0"></label>
+          <label class="field-row"><span data-i18n="legend.vjust"></span><input id="legendVjust" type="number" step="1" value="0"></label>
+          <label class="field-row"><span data-i18n="legend.textSize"></span><input id="legendTextSize" type="number" min="1" step="0.5" data-i18n-placeholder="props.auto"></label>
+          <label class="field-row"><span data-i18n="legend.spacing"></span><input id="legendSpacing" type="number" min="0" step="1" data-i18n-placeholder="props.auto"></label>
+          <label class="field-row"><span data-i18n="legend.titleSize"></span><input id="legendTitleSize" type="number" min="1" step="0.5" data-i18n-placeholder="props.auto"></label>
+          <label class="field-row"><span data-i18n="legend.titleFace"></span><select id="legendTitleFace" data-i18n-aria="legend.titleFace"><option value="plain" data-i18n="face.plain"></option><option value="italic" data-i18n="face.italic"></option><option value="bold" data-i18n="face.bold"></option><option value="bold.italic" data-i18n="face.boldItalic"></option></select></label>
+          <div class="field-row"><span data-i18n="legend.titleColor"></span><span class="anno-pair"><input id="legendTitleColor" type="color" value="#000000"><button id="legendTitleColorClear" class="btn small" type="button" data-i18n="legend.titleColorClear"></button></span></div>
+        </div>
+      </section>
+      <section class="group">
+        <h3><button id="gh-branches" class="group-head" type="button" aria-expanded="false" aria-controls="gb-branches"><span data-i18n="group.branches"></span><svg class="ic chev"><use href="#i-chevron"/></svg></button></h3>
+        <div id="gb-branches" class="group-body" role="region" aria-labelledby="gh-branches" hidden>
+          <label class="field-row"><span data-i18n="branch.length"></span><select id="branchLengthMode" data-i18n-aria="branch.length"><option value="tree" data-i18n="branch.lengthTree"></option><option value="none" data-i18n="branch.lengthNone"></option><option value="fixed" data-i18n="branch.lengthFixed"></option></select></label>
+          <label id="branchLengthValueRow" class="field-row" hidden><span data-i18n="branch.lengthValue"></span><input id="branchLengthValue" type="number" min="0" step="0.1" value="1"></label>
+          <label class="field-row" data-i18n-title="layout.lineWidthTip"><span data-i18n="layout.lineWidth"></span><input id="lineWidth" type="number" min="0" step="0.1" data-i18n-placeholder="layout.lineWidthAuto"></label>
+          <label class="field-row"><span data-i18n="marks.linetype"></span><select id="branchLinetype" data-i18n-aria="marks.linetype"><option value="solid" data-i18n="lt.solid"></option><option value="dashed" data-i18n="lt.dashed"></option><option value="dotted" data-i18n="lt.dotted"></option><option value="dotdash" data-i18n="lt.dotdash"></option><option value="longdash" data-i18n="lt.longdash"></option><option value="twodash" data-i18n="lt.twodash"></option><option value="blank" data-i18n="lt.blank"></option></select></label>
+          <label class="field-row"><span data-i18n="marks.lineend"></span><select id="branchLineend" data-i18n-aria="marks.lineend"><option value="round" data-i18n="end.round"></option><option value="butt" data-i18n="end.butt"></option><option value="square" data-i18n="end.square"></option></select></label>
+          <label id="branchColorRow" class="field-row"><span data-i18n="marks.color"></span><input id="branchColor" type="color" value="#000000"></label>
+          <label class="field-row"><span data-i18n="map.by"></span><select id="branchBy" data-i18n-aria="map.by"></select></label>
+          <div id="branchMapOpts" hidden>
+            <label id="branchGradientRow" class="switch-row" data-i18n-title="map.gradientTip" hidden><span data-i18n="map.gradient"></span><input id="branchGradient" class="switch" type="checkbox" checked></label>
+            <label id="branchDominantRow" class="switch-row" data-i18n-title="map.dominantTip" hidden><span data-i18n="map.dominant"></span><input id="branchDominant" class="switch" type="checkbox"></label>
+            <label class="field-row"><span data-i18n="map.palette"></span><select id="branchPalette" data-i18n-aria="map.palette"></select></label>
+            <label class="field-row"><span data-i18n="map.na"></span><input id="branchNa" type="color" value="#7f7f7f"></label>
+          </div>
+        </div>
+      </section>
+      <section class="group">
+        <h3><button id="gh-figure" class="group-head" type="button" aria-expanded="false" aria-controls="gb-figure"><span data-i18n="group.figure"></span><svg class="ic chev"><use href="#i-chevron"/></svg></button></h3>
+        <div id="gb-figure" class="group-body" role="region" aria-labelledby="gh-figure" hidden>
+          <label class="field-row"><span data-i18n="theme.preset"></span><select id="themePreset" data-i18n-aria="theme.preset"><option value="void" data-i18n="theme.void"></option><option value="tree2" data-i18n="theme.tree2"></option><option value="dendrogram" data-i18n="theme.dendrogram"></option></select></label>
+          <p id="themeHint" class="hint" data-i18n="theme.layoutOnly" hidden></p>
+          <label class="field-row"><span data-i18n="theme.bgcolor"></span><input id="themeBg" type="color" value="#ffffff" data-opaque></label>
+          <label class="switch-row"><span data-i18n="theme.transparent"></span><input id="themeTransparent" class="switch" type="checkbox"></label>
+          <label class="field-row"><span data-i18n="theme.fgcolor"></span><input id="themeFg" type="color" value="#000000"></label>
+          <label class="field-row"><span data-i18n="theme.fontsize"></span><input id="themeFontsize" type="number" min="1" step="0.5" value="7"></label>
+          <label class="switch-row" data-i18n-title="panel.tip"><span data-i18n="panel.fixed"></span><input id="panelOn" class="switch" type="checkbox"></label>
+          <label class="field-row"><span data-i18n="panel.width"></span><input id="panelWidth" type="number" min="1" step="1" value="50"></label>
+          <label class="field-row"><span data-i18n="panel.height"></span><input id="panelHeight" type="number" min="1" step="1" value="50"></label>
+          <label class="field-row"><span data-i18n="panel.unit"></span><select id="panelUnit" data-i18n-aria="panel.unit"><option value="mm">mm</option><option value="cm">cm</option><option value="in">in</option></select></label>
+        </div>
+      </section>
+      <section class="group">
+        <h3><button id="gh-font" class="group-head" type="button" aria-expanded="false" aria-controls="gb-font"><span data-i18n="group.font"></span><svg class="ic chev"><use href="#i-chevron"/></svg></button></h3>
+        <div id="gb-font" class="group-body" role="region" aria-labelledby="gh-font" hidden>
+          <p class="hint" data-i18n="font.hint"></p>
+          <label class="field-row"><span data-i18n="font.family"></span><select id="fontFamily" data-i18n-aria="font.family"><option value="sans" data-i18n="font.sans"></option><option value="serif" data-i18n="font.serif"></option><option value="mono" data-i18n="font.mono"></option></select></label>
+          <label class="field-row"><span data-i18n="marks.fontsize"></span><input id="fontSize" type="number" min="0" step="0.5" data-i18n-placeholder="props.auto"></label>
+          <div class="field-row"><span data-i18n="marks.color"></span><span class="anno-pair"><input id="fontColor" type="color" value="#000000"><button id="fontColorClear" class="btn small" type="button" data-i18n="font.colorClear"></button></span></div>
+          <label class="switch-row"><span data-i18n="font.bold"></span><input id="fontBold" class="switch" type="checkbox"></label>
+          <label class="switch-row"><span data-i18n="font.italic"></span><input id="fontItalic" class="switch" type="checkbox"></label>
+        </div>
+      </section>
+      <section class="group">
+        <h3><button id="gh-collapse" class="group-head" type="button" aria-expanded="false" aria-controls="gb-collapse"><span data-i18n="group.collapse"></span><svg class="ic chev"><use href="#i-chevron"/></svg></button></h3>
+        <div id="gb-collapse" class="group-body" role="region" aria-labelledby="gh-collapse" hidden>
+          <label class="field-row"><span data-i18n="collapse.small"></span><input id="smallN" type="number" value="10" min="2"></label>
+          <button id="collapseSmall" class="btn wide" type="button"><svg class="ic"><use href="#i-collapse"/></svg><span data-i18n="collapse.smallRun"></span></button>
+          <label class="field-row"><span data-i18n="collapse.autoMin"></span><input id="autoMin" type="number" value="200" min="1"></label>
+          <label class="field-row"><span data-i18n="collapse.autoMax"></span><input id="autoMax" type="number" value="500" min="1"></label>
+          <button id="autoCollapse" class="btn wide" type="button" data-i18n-title="collapse.autoTip"><svg class="ic"><use href="#i-collapse"/></svg><span data-i18n="collapse.autoRun"></span></button>
+          <button id="expand" class="btn wide" type="button"><svg class="ic"><use href="#i-expand"/></svg><span data-i18n="collapse.expandAll"></span></button>
+          <button id="cladeImport" class="btn wide" type="button" data-i18n-title="clade.importTip"><svg class="ic"><use href="#i-collapse"/></svg><span data-i18n="clade.import"></span></button>
+          <input id="cladeImportFile" type="file" accept=".tsv,.txt,.csv,.xlsx" hidden>
+          <div class="field-block"><span data-i18n="collapse.shape"></span>
+            <div id="wedgeMode" class="segmented" role="group" data-i18n-aria="collapse.shape">
+              <button type="button" data-value="max" class="on" aria-pressed="true" data-i18n="shape.max"></button>
+              <button type="button" data-value="min" aria-pressed="false" data-i18n="shape.min"></button>
+              <button type="button" data-value="mixed" aria-pressed="false" data-i18n="shape.mixed"></button>
+            </div>
+          </div>
+          <label class="field-row"><span data-i18n="collapse.height"></span><input id="collapseH" type="number" value="1" min="0" step="0.1"></label>
+          <label class="field-row"><span data-i18n="collapse.fill"></span><input id="wedgeFill" type="color" value="#d9d9d9"></label>
+          <button id="wedgeFillAuto" class="btn wide" type="button" data-i18n="collapse.fillAuto"></button>
+          <label class="field-row"><span data-i18n="collapse.border"></span><input id="wedgeBorder" type="color" value="#7f7f7f"></label>
+          <label class="field-row"><span data-i18n="collapse.alpha"></span><input id="wedgeAlpha" type="number" min="0" max="1" step="0.1" value="0.8"></label>
+        </div>
+      </section>
+      <section class="group">
+        <h3><button id="gh-render" class="group-head" type="button" aria-expanded="false" aria-controls="gb-render"><span data-i18n="group.render"></span><svg class="ic chev"><use href="#i-chevron"/></svg></button></h3>
+        <div id="gb-render" class="group-body" role="region" aria-labelledby="gh-render" hidden>
+          <label class="switch-row" data-i18n-title="render.cullTip"><span data-i18n="render.cull"></span><input id="cull" class="switch" type="checkbox" checked></label>
+          <label class="switch-row" data-i18n-title="render.lodTip"><span data-i18n="render.lod"></span><input id="lod" class="switch" type="checkbox" checked></label>
+          <label class="switch-row" data-i18n-title="render.workerTip"><span data-i18n="render.worker"></span><input id="worker" class="switch" type="checkbox"></label>
+        </div>
+      </section>
+      <section id="linkGroup" class="group" hidden>
+        <h3><button id="gh-links" class="group-head" type="button" aria-expanded="true" aria-controls="gb-links"><span data-i18n="group.links"></span><svg class="ic chev"><use href="#i-chevron"/></svg></button></h3>
+        <div id="gb-links" class="group-body" role="region" aria-labelledby="gh-links">
+          <div class="field-row" data-i18n-title="fig.linkDataTip"><span data-i18n="fig.linkData"></span><span class="anno-pair"><select id="figLinkData" data-i18n-aria="fig.linkData"></select><button id="figLinkOpenData" class="icon-btn small" type="button" data-i18n-title="map2.openData" data-i18n-aria="map2.openData"><svg class="ic"><use href="#i-table"/></svg></button></span></div>
+          <div id="figLinkOpts" hidden>
+            <label class="field-row"><span id="figLinkFromText"></span><select id="figLinkFrom"></select></label>
+            <label class="field-row"><span id="figLinkToText"></span><select id="figLinkTo"></select></label>
+            <p id="figLinkReport" class="dv-hint" aria-live="polite"></p>
+            <label class="switch-row"><span data-i18n="fig.linkShow"></span><input id="figLinkShow" class="switch" type="checkbox" checked></label>
+            <label class="switch-row" data-i18n-title="fig.linkAllTip"><span data-i18n="fig.linkAll"></span><input id="figLinkAll" class="switch" type="checkbox"></label>
+            <label class="field-row" data-i18n-title="fig.linkFilterTip"><span data-i18n="fig.linkFilter"></span><input id="figLinkFilter" type="text" spellcheck="false"></label>
+            <label class="field-row"><span data-i18n="fig.linkLinetype"></span><select id="figLinkLinetype" data-i18n-aria="fig.linkLinetype"><option value="solid" data-i18n="lt.solid"></option><option value="dashed" data-i18n="lt.dashed"></option><option value="dotted" data-i18n="lt.dotted"></option><option value="dotdash" data-i18n="lt.dotdash"></option><option value="longdash" data-i18n="lt.longdash"></option><option value="twodash" data-i18n="lt.twodash"></option></select></label>
+            <label class="field-row"><span data-i18n="fig.linkShape"></span><select id="figLinkShape" data-i18n-aria="fig.linkShape"><option value="curve" data-i18n="fig.curve"></option><option value="straight" data-i18n="fig.straight"></option></select></label>
+            <label class="slider-row" id="figLinkCurvatureRow"><span class="slider-head"><span data-i18n="fig.linkCurvature"></span><output id="figLinkCurvatureValue" for="figLinkCurvature">0.50</output></span><input id="figLinkCurvature" type="range" min="0" max="1" step="0.05" value="0.5"></label>
+            <label class="field-row"><span data-i18n="fig.linkColorBy"></span><select id="figLinkColorBy" data-i18n-aria="fig.linkColorBy"></select></label>
+            <label id="figLinkColorRow" class="field-row"><span data-i18n="fig.linkColor"></span><input id="figLinkColor" type="color" value="#7f7f7f"></label>
+            <label id="figLinkPaletteRow" class="field-row"><span data-i18n="map.palette"></span><select id="figLinkPalette" data-i18n-aria="map.palette"></select></label>
+            <label id="figLinkNaRow" class="field-row"><span data-i18n="map.na"></span><input id="figLinkNa" type="color" value="#7f7f7f"></label>
+            <label class="field-row" data-i18n-title="fig.linkWidthTip"><span data-i18n="fig.linkWidth"></span><input id="figLinkWidth" type="number" min="0.05" max="5" step="0.05" value="0.3"></label>
+            <label class="field-row"><span data-i18n="fig.linkAlpha"></span><input id="figLinkAlpha" type="number" min="0" max="1" step="0.05" value="0.7"></label>
+            <button id="figLinkClear" class="btn wide" type="button"><svg class="ic"><use href="#i-close"/></svg><span data-i18n="fig.linkClear"></span></button>
+          </div>
+        </div>
+      </section>
+      <section id="mapHelp" class="group map-sec" hidden>
+        <h3><button id="gh-mapHelp" class="group-head" type="button" aria-expanded="false" aria-controls="gb-mapHelp"><span data-i18n="group.mapHelp"></span><svg class="ic chev"><use href="#i-chevron"/></svg></button></h3>
+        <div id="gb-mapHelp" class="group-body" role="region" aria-labelledby="gh-mapHelp" hidden>
+          <label class="field-row"><span data-i18n="map2.example"></span><select id="mapExample" data-i18n-aria="map2.example"><option value="points" data-i18n="map2.ex.points"></option><option value="bubbles" data-i18n="map2.ex.bubbles"></option><option value="pies" data-i18n="map2.ex.pies"></option></select></label><button id="mapExampleLoad" class="btn wide" type="button"><span data-i18n="map2.exampleLoad"></span></button>
+          <p class="dv-hint" data-i18n="map2.help"></p>
+        </div>
+      </section>
+      <section class="group">
+        <h3><button id="gh-demo" class="group-head" type="button" aria-expanded="false" aria-controls="gb-demo"><span data-i18n="group.tree"></span><svg class="ic chev"><use href="#i-chevron"/></svg></button></h3>
+        <div id="gb-demo" class="group-body" role="region" aria-labelledby="gh-demo" hidden>
+          <label class="field-row"><span data-i18n="tree.tips"></span><input id="ntips" type="number" value="10000" min="2"></label>
+          <button id="random" class="btn wide" type="button"><svg class="ic"><use href="#i-dice"/></svg><span data-i18n="tree.random"></span></button>
+        <label class="field-row"><span data-i18n="example.select"></span><select id="scientificExample" data-i18n-aria="example.select"><option value="codeml" data-i18n="example.codeml"></option><option value="life" data-i18n="example.life"></option><option value="bacteria" data-i18n="example.bacteria"></option><option value="virus" data-i18n="example.virus"></option><option value="phylogeo" data-i18n="example.phylogeo"></option></select></label>
+        <button id="loadExample" class="btn wide" type="button" data-i18n-title="tree.exampleTip"><svg class="ic"><use href="#i-doc"/></svg><span data-i18n="tree.example"></span></button>
+        </div>
+      </section>
+    </div>
+  </aside>
+
+  <main id="stage">
+    <canvas id="gl"></canvas>
+    <canvas id="labels"></canvas>
+    <canvas id="figLinks" hidden></canvas>
+    <div id="figChrome" hidden></div>
+    <div id="error" class="toast glass" role="alert" hidden>
+      <span id="errorText"></span>
+      <button id="errorClose" class="icon-btn small" type="button" data-i18n-title="error.dismiss" data-i18n-aria="error.dismiss"><svg class="ic"><use href="#i-close"/></svg></button>
+    </div>
+    <div id="pickHint" class="toast glass" role="status" hidden><span data-i18n="link.pick"></span></div>
+    <div id="drop" class="drop" hidden><span data-i18n="drop.title"></span></div>
+    <section id="diag" class="diag glass" aria-labelledby="diagTitle" hidden>
+      <div class="panel-head">
+        <h2 id="diagTitle" data-i18n="diag.title"></h2>
+        <button id="diagClose" class="icon-btn small" type="button" data-i18n-title="top.diagnostics" data-i18n-aria="top.diagnostics"><svg class="ic"><use href="#i-close"/></svg></button>
+      </div>
+      <dl id="timing" class="kv mono"></dl>
+    </section>
+    <section id="props" class="props glass" role="dialog" aria-labelledby="propsTitle" hidden>
+      <div class="panel-head">
+        <h2 id="propsTitle" data-i18n="props.title"></h2>
+        <button id="propsClose" class="icon-btn small" type="button" data-i18n-title="props.close" data-i18n-aria="props.close"><svg class="ic"><use href="#i-close"/></svg></button>
+      </div>
+      <div class="props-body">
+        <div class="props-sec">
+          <h3><button class="sec-head" type="button" data-sec="info" aria-expanded="true"><span data-i18n="props.info"></span><svg class="ic chev"><use href="#i-chevron"/></svg></button></h3>
+          <div class="sec-body">
+            <dl id="propsList" class="kv"></dl>
+            <button id="propsCopy" class="btn wide" type="button"><svg class="ic"><use href="#i-copy"/></svg><span id="propsCopyText"></span></button>
+            <button id="propsDetails" class="btn wide" type="button"><svg class="ic"><use href="#i-table"/></svg><span data-i18n="props.details"></span></button>
+            <button id="propsCollapse" class="btn wide" type="button"><svg class="ic"><use href="#i-collapse"/></svg><span id="propsCollapseText" data-i18n="props.collapseClade"></span></button>
+          </div>
+        </div>
+        <div id="propsActions" class="props-sec">
+          <h3><button class="sec-head" type="button" data-sec="actions" aria-expanded="true"><span data-i18n="props.actions"></span><svg class="ic chev"><use href="#i-chevron"/></svg></button></h3>
+          <div class="sec-body">
+            <div class="anno-row">
+              <button id="propsRotate" class="btn" type="button"><svg class="ic"><use href="#i-rotate"/></svg><span data-i18n="props.rotate"></span></button>
+              <button id="propsPrune" class="btn" type="button"><svg class="ic"><use href="#i-subtree"/></svg><span data-i18n="props.prune"></span></button>
+            </div>
+            <div class="anno-row">
+              <button id="propsRemove" class="btn" type="button"><svg class="ic"><use href="#i-close"/></svg><span id="propsRemoveText" data-i18n="props.removeClade"></span></button>
+              <button id="propsRerootNode" class="btn" type="button"><svg class="ic"><use href="#i-root"/></svg><span data-i18n="props.rerootNode"></span></button>
+            </div>
+            <p id="propsRemoveNote" class="dv-hint warn" hidden></p>
+            <div class="anno-row" id="propsRerootBranchRow">
+              <input id="propsRerootPos" type="number" min="0.01" max="0.99" step="0.05" value="0.5" data-i18n-title="props.rerootPos" data-i18n-aria="props.rerootPos">
+              <button id="propsRerootBranch" class="btn" type="button"><span data-i18n="props.rerootBranch"></span></button>
+            </div>
+          </div>
+        </div>
+        <div id="propsColors" class="props-sec">
+          <h3><button class="sec-head" type="button" data-sec="colors" aria-expanded="true"><span data-i18n="props.colors"></span><svg class="ic chev"><use href="#i-chevron"/></svg></button></h3>
+          <div class="sec-body">
+            <div id="propsCladeColorRow" class="field-row"><span data-i18n="props.cladeColor"></span><input id="propsCladeColor" type="color" value="#d62728"><button id="propsCladeClear" class="icon-btn small" type="button" data-i18n-title="props.clear" data-i18n-aria="props.clear"><svg class="ic"><use href="#i-close"/></svg></button></div>
+            <div id="propsTipColorRow" class="field-row"><span id="propsTipColorText" data-i18n="props.tipColor"></span><input id="propsTipColor" type="color" value="#d62728"><button id="propsTipClear" class="icon-btn small" type="button" data-i18n-title="props.clear" data-i18n-aria="props.clear"><svg class="ic"><use href="#i-close"/></svg></button></div>
+            <div id="propsWedgeBlock" class="wedge-block">
+            <div id="propsWedgeFillRow" class="field-row"><span data-i18n="props.wedgeFill"></span><select id="propsWedgeMode" data-i18n-aria="props.wedgeFill"><option value="auto" data-i18n="wedge.auto"></option><option value="fixed" data-i18n="wedge.fixed"></option><option value="mapped" data-i18n="wedge.mapped"></option></select></div>
+            <div id="propsWedgeFixedRow" class="field-row"><span data-i18n="wedge.color"></span><input id="propsWedgeFill" type="color" value="#d9d9d9"></div>
+            <div id="propsWedgeMapOpts">
+              <label class="field-row"><span data-i18n="extra.data"></span><select id="propsWedgeData" data-i18n-aria="extra.data"></select></label>
+              <label class="field-row"><span data-i18n="text.field"></span><select id="propsWedgeBy" data-i18n-aria="text.field"></select></label>
+              <p id="propsWedgeDataHint" class="dv-hint" hidden></p>
+              <label class="field-row"><span data-i18n="wedge.from"></span><select id="propsWedgeFrom" data-i18n-aria="wedge.from"><option value="tips" data-i18n="wedge.fromTips"></option><option value="node" data-i18n="wedge.fromNode"></option></select></label>
+              <label id="propsWedgeSummaryRow" class="field-row"><span data-i18n="wedge.summary"></span><select id="propsWedgeSummary" data-i18n-aria="wedge.summary"><option value="mean" data-i18n="wedge.mean"></option><option value="median" data-i18n="wedge.median"></option><option value="min" data-i18n="wedge.min"></option><option value="max" data-i18n="wedge.max"></option></select></label>
+              <label class="field-row"><span data-i18n="map.palette"></span><select id="propsWedgePalette" data-i18n-aria="map.palette"></select></label>
+              <label class="field-row"><span data-i18n="map.na"></span><input id="propsWedgeNa" type="color" value="#7f7f7f"></label>
+              <p id="propsWedgeHint" class="dv-hint" hidden></p>
+            </div>
+            <div id="propsWedgeBorderRow" class="field-row"><span data-i18n="props.wedgeBorder"></span><input id="propsWedgeBorder" type="color" value="#7f7f7f"><button id="propsWedgeBorderClear" class="icon-btn small" type="button" data-i18n-title="props.clear" data-i18n-aria="props.clear"><svg class="ic"><use href="#i-close"/></svg></button></div>
+            </div>
+          </div>
+        </div>
+        <div class="props-sec">
+          <h3><button class="sec-head" type="button" data-sec="anno" aria-expanded="true"><span data-i18n="props.annotations"></span><svg class="ic chev"><use href="#i-chevron"/></svg></button></h3>
+          <div class="sec-body">
+            <div class="anno-row" id="propsHlAdd">
+              <button id="propsHighlight" class="btn" type="button"><span data-i18n="props.highlight"></span></button>
+            </div>
+            <button id="propsHlRemove" class="btn wide" type="button" hidden><span data-i18n="props.unhighlight"></span></button>
+            <div class="anno-row" id="propsBalanceRow" hidden>
+              <button id="propsBalance" class="btn" type="button"><span data-i18n="props.balanceHighlight"></span></button>
+            </div>
+            <div class="anno-row" id="propsLinkRow">
+              <button id="propsLink" class="btn" type="button"><span data-i18n="props.link"></span></button>
+            </div>
+            <div class="anno-row" id="propsTextRow">
+              <button id="propsText" class="btn" type="button"><span data-i18n="props.addText"></span></button>
+            </div>
+            <h4 class="anno-sub" data-i18n="props.otherAnno"></h4>
+            <button id="propsLbRemove" class="btn wide" type="button" hidden><span data-i18n="props.removeLabel"></span></button>
+            <div class="anno-row">
+              <input id="propsLabelText" type="text" data-i18n-placeholder="props.labelPlaceholder" data-i18n-aria="props.cladeLabel">
+              <button id="propsLabel" class="btn" type="button" aria-pressed="false"><span id="propsLabelBtn" data-i18n="props.addLabel"></span></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <aside id="dataViewer" class="dv glass" aria-labelledby="dvTitle" data-open="false" inert>
+    <div id="dvResize" class="dv-resize" role="separator" aria-orientation="vertical" tabindex="0" data-i18n-aria="dv.resize" data-i18n-title="dv.resize"></div>
+    <div id="dvResizeBottom" class="dv-resize-b" role="separator" aria-orientation="horizontal" tabindex="0" data-i18n-aria="dv.resizeHeight" data-i18n-title="dv.resizeHeight"></div>
+    <div id="dvResizeCorner" class="dv-resize-c" aria-hidden="true"></div>
+    <div class="panel-head">
+      <h2 id="dvTitle" data-i18n="dc.title"></h2>
+      <span class="dv-head-actions">
+        <button id="dvMax" class="icon-btn small" type="button" aria-pressed="false"><svg class="ic"><use href="#i-maximize"/></svg></button>
+        <button id="dvClose" class="icon-btn small" type="button" data-i18n-title="dv.close" data-i18n-aria="dv.close"><svg class="ic"><use href="#i-close"/></svg></button>
+      </span>
+    </div>
+    <div class="dv-tabs" role="tablist" data-i18n-aria="dv.tabs">
+      <button id="dvTabTree" class="dv-tab" type="button" role="tab" aria-controls="dvPaneTree" aria-selected="true"><span data-i18n="dv.tab.tree"></span></button>
+      <button id="dvTabExtra" class="dv-tab" type="button" role="tab" aria-controls="dvPaneExtra" aria-selected="false"><span data-i18n="dv.tab.extra"></span><span id="dvExtraCount" class="dv-count"></span></button>
+      <button id="dvTabLinks" class="dv-tab" type="button" role="tab" aria-controls="dvPaneLinks" aria-selected="false"><span data-i18n="dc.tab.links"></span><span id="dvLinksCount" class="dv-count"></span></button>
+    </div>
+    <div id="dvMain" class="dv-main">
+      <section id="dvPaneTree" class="dv-pane" role="tabpanel" aria-labelledby="dvTabTree">
+        <label id="dvTreePanelRow" class="field-row" hidden><span data-i18n="dc.treePanel"></span><select id="dvTreePanel" data-i18n-aria="dc.treePanel"></select></label>
+        <div id="dvTreeSeg" class="dv-subtabs" role="group" data-i18n-aria="dv.tab.tree">
+          <button type="button" data-tree="info" data-i18n="dv.tree.info"></button>
+          <button type="button" data-tree="node" data-i18n="dv.tree.node"></button>
+          <button type="button" data-tree="nodes" data-i18n="dv.tree.nodes"></button>
+          <button type="button" data-tree="branches" data-i18n="dv.tree.branches"></button>
+          <button type="button" data-tree="clades" data-i18n="dv.tree.clades"></button>
+        </div>
+      </section>
+      <section id="dvPaneExtra" class="dv-pane" role="tabpanel" aria-labelledby="dvTabExtra" hidden>
+        <div class="dv-sec-head">
+          <label class="btn small" for="dvImportFile" data-i18n-title="dv.importTip"><svg class="ic"><use href="#i-open"/></svg><span data-i18n="dv.import"></span><input id="dvImportFile" class="visually-hidden" type="file" accept=".csv,.tsv,.txt,.xlsx"></label>
+          <button id="dvPicker" class="dv-picker" type="button" aria-haspopup="listbox" aria-expanded="false"><span id="dvPickerName" class="dv-picker-name"></span><span id="dvPickerMark" class="dv-join-mark"></span><svg class="ic chev"><use href="#i-chevron"/></svg></button>
+        </div>
+        <div id="dvDetail" class="dv-detail" hidden>
+          <div class="dc-head"><span id="dvKind" class="dv-hint"></span><ul id="dvUses" class="dc-uses" data-i18n-aria="dc.uses"></ul></div>
+          <ul id="metaReport" class="meta-report"></ul>
+          <details id="dvAdvanced" class="dv-join">
+            <summary data-i18n="dv.join.advanced"></summary>
+            <label class="field-row"><span data-i18n="dc.name"></span><input id="dvName" type="text" spellcheck="false" data-i18n-aria="dc.name"></label>
+            <p id="dvJoinHint" class="dv-hint"></p>
+            <label id="metaSheetRow" class="field-row" hidden><span data-i18n="data.sheet"></span><select id="metaSheet" data-i18n-aria="data.sheet"></select></label>
+            <label class="field-row" data-i18n-title="data.treeByTip"><span data-i18n="data.treeBy"></span><select id="metaTreeBy" data-i18n-aria="data.treeBy">
+                <option value="label" data-i18n="data.treeLabel"></option>
+                <option value="node" data-i18n="data.treeNode"></option>
+              </select></label>
+            <label class="field-row" data-i18n-title="data.dataByTip"><span data-i18n="data.dataBy"></span><select id="metaDataBy" data-i18n-aria="data.dataBy"></select></label>
+            <label class="field-row" data-i18n-title="data.joinTip"><span data-i18n="data.join"></span><select id="metaJoin" data-i18n-aria="data.join">
+                <option value="left" data-i18n="data.joinOpt.left"></option>
+                <option value="inner" data-i18n="data.joinOpt.inner"></option>
+                <option value="right" data-i18n="data.joinOpt.right"></option>
+                <option value="full" data-i18n="data.joinOpt.full"></option>
+              </select></label>
+            <p id="metaJoinHelp" class="dv-hint"></p>
+          </details>
+        </div>
+        <div id="dvEmpty" class="dv-empty" hidden>
+          <p data-i18n="dv.empty"></p>
+        </div>
+      </section>
+      <section id="dvPaneLinks" class="dv-pane" role="tabpanel" aria-labelledby="dvTabLinks" hidden>
+        <p class="dv-hint" data-i18n="dc.linksHint"></p>
+        <div id="dvLinks" class="dc-links"></div>
+      </section>
+      <div id="dvDash" class="dv-dash" hidden></div>
+      <div id="dvClades" class="dv-node" hidden>
+        <div class="dv-bar clade-bar">
+          <label class="field-row"><span data-i18n="extra.data"></span><select id="dvCladeData" data-i18n-aria="extra.data"></select></label>
+          <div id="dvCladeMode" class="segmented" role="group" data-i18n-aria="clade.mode"><button type="button" data-mode="summary" data-i18n="clade.mode.summary"></button><button type="button" data-mode="pivot" data-i18n="clade.mode.pivot"></button></div>
+        </div>
+        <p id="dvCladeNoData" class="dv-hint" data-i18n="clade.noData" hidden></p>
+        <div id="dvCladeVarsBox" class="clade-vars-box"><span data-i18n="clade.vars"></span><div id="dvCladeVars" class="clade-vars"></div></div>
+        <div id="dvCladePivot" class="clade-pivot" hidden>
+          <label class="field-row"><span data-i18n="clade.rows"></span><select id="dvCladeRows" data-i18n-aria="clade.rows"></select></label>
+          <label class="field-row"><span data-i18n="clade.cols"></span><select id="dvCladeCols" data-i18n-aria="clade.cols"></select></label>
+          <label class="field-row"><span data-i18n="clade.values"></span><select id="dvCladeValues" data-i18n-aria="clade.values"></select></label>
+          <label class="field-row"><span data-i18n="clade.group"></span><select id="dvCladeGroup" data-i18n-aria="clade.group"></select></label>
+          <label class="field-row"><span data-i18n="clade.fun"></span><select id="dvCladeFun" data-i18n-aria="clade.fun"></select></label>
+          <label class="field-row"><span data-i18n="clade.sort"></span><select id="dvCladeSort" data-i18n-aria="clade.sort"></select></label>
+          <label class="switch-row"><span data-i18n="clade.desc"></span><input id="dvCladeDesc" class="switch" type="checkbox"></label>
+          <div id="dvCladeFilters" class="clade-filters"></div>
+        </div>
+        <div class="clade-actions">
+          <button id="dvCladeAddFilter" class="btn" type="button" data-i18n="clade.addFilter"></button>
+          <label class="field-row"><span data-i18n="clade.format"></span><select id="dvCladeFormat" data-i18n-aria="clade.format"><option value="auto" data-i18n="clade.format.auto"></option><option value="fixed" data-i18n="clade.format.fixed"></option><option value="percent" data-i18n="clade.format.percent"></option></select></label>
+          <label id="dvCladeDigitsRow" class="field-row" hidden><span data-i18n="clade.digits"></span><input id="dvCladeDigits" type="number" min="0" max="10" step="1" value="2"></label>
+          <label class="field-row"><span data-i18n="clade.exportFormat"></span><select id="dvCladeExportFormat" data-i18n-aria="clade.exportFormat"><option value="tsv">TSV</option><option value="csv">CSV</option><option value="txt">TXT</option><option value="xlsx">Excel (.xlsx)</option></select></label>
+          <button id="dvCladeExportRun" class="btn" type="button"><svg class="ic"><use href="#i-download"/></svg><span data-i18n="clade.export"></span></button>
+        </div>
+        <div id="dvCladeTable" class="dv-node-body clade-table-box"></div>
+      </div>
+      <div id="dvNode" class="dv-node" hidden>
+        <div class="dv-bar">
+          <input id="dvNodeSearch" class="dv-search" type="search" data-i18n-placeholder="node.search" data-i18n-aria="node.search">
+          <button id="dvNodeLocate" class="icon-btn small" type="button" data-i18n-title="node.locate" data-i18n-aria="node.locate"><svg class="ic"><use href="#i-target"/></svg></button>
+          <button id="dvNodeCopy" class="btn small" type="button"><svg class="ic"><use href="#i-copy"/></svg><span id="dvNodeCopyText" data-i18n="node.copyAll"></span></button>
+        </div>
+        <div id="dvNodeBody" class="dv-node-body"></div>
+      </div>
+      <div id="dvViewer" class="dv-viewer" hidden>
+        <div class="dv-meta"><span id="dvInfo" class="dv-info"></span><span id="dvDirty" class="dv-state"></span></div>
+        <div class="dv-bar">
+          <input id="dvSearch" class="dv-search" type="search" data-i18n-placeholder="dv.search" data-i18n-aria="dv.search">
+          <button id="dvUndo" class="icon-btn small dv-edit-only" type="button" data-i18n-title="dv.undo" data-i18n-aria="dv.undo"><svg class="ic"><use href="#i-undo"/></svg></button>
+          <button id="dvRedo" class="icon-btn small dv-edit-only" type="button" data-i18n-title="dv.redo" data-i18n-aria="dv.redo"><svg class="ic"><use href="#i-redo"/></svg></button>
+          <button id="dvCsv" class="btn small" type="button"><svg class="ic"><use href="#i-download"/></svg><span data-i18n="dv.csv"></span></button>
+          <button id="dvApply" class="btn small primary dv-edit-only" type="button" data-i18n-title="dv.applyTip"><span data-i18n="dv.apply"></span></button>
+          <button id="dvRestore" class="btn small dv-edit-only" type="button" data-i18n-title="dv.restoreTip"><span data-i18n="dv.restore"></span></button>
+          <button id="dvZip" class="btn small dv-edit-only" type="button" data-i18n-title="dv.zipTip"><svg class="ic"><use href="#i-download"/></svg><span data-i18n="dv.zip"></span></button>
+        </div>
+        <div id="dvScroll" class="dv-scroll" tabindex="0" role="grid" data-i18n-aria="dv.grid">
+          <div id="dvHead" class="dv-head"></div>
+          <div id="dvBody" class="dv-body"><div id="dvRows"></div><div id="dvEditor"></div></div>
+          <p id="dvNoRows" class="dv-norows" hidden></p>
+        </div>
+        <div id="dvPager" class="dv-pager">
+          <span id="dvRange" class="dv-range" aria-live="polite"></span>
+          <label class="dv-pagesize"><span data-i18n="dv.pageSize"></span><select id="dvPageSize" data-i18n-aria="dv.pageSize"><option value="25">25</option><option value="50">50</option><option value="100">100</option><option value="200">200</option></select></label>
+          <span class="dv-pagenav">
+            <button id="dvPrev" class="icon-btn small dv-prev" type="button" data-i18n-title="dv.prev" data-i18n-aria="dv.prev"><svg class="ic"><use href="#i-chevron"/></svg></button>
+            <input id="dvPage" type="number" min="1" step="1" data-i18n-aria="dv.page"><span id="dvPages" class="dv-pages"></span>
+            <button id="dvNext" class="icon-btn small dv-next" type="button" data-i18n-title="dv.next" data-i18n-aria="dv.next"><svg class="ic"><use href="#i-chevron"/></svg></button>
+          </span>
+        </div>
+        <ul id="dvReport" class="dv-report" aria-live="polite" hidden></ul>
+      </div>
+    </div>
+  </aside>
+  <aside id="canvasPanel" class="dv cv-panel glass" aria-labelledby="cvTitle" data-open="false" inert>
+    <div class="panel-head">
+      <h2 id="cvTitle" data-i18n="canvas.settings"></h2>
+      <span class="dv-head-actions"><button id="canvasPanelClose" class="icon-btn small" type="button" data-i18n-title="dv.close" data-i18n-aria="dv.close"><svg class="ic"><use href="#i-close"/></svg></button></span>
+    </div>
+    <div class="cv-body">
+    <label class="field-row"><span data-i18n="canvas.preset"></span><select id="canvasPreset" data-i18n-aria="canvas.preset"><option value="A4">A4</option><option value="A3">A3</option><option value="A2">A2</option><option value="A1">A1</option><option value="A0">A0</option><option value="Letter">Letter</option><option value="Tabloid">Tabloid</option><option value="custom" data-i18n="canvas.custom"></option></select></label>
+    <div class="field-block"><span data-i18n="canvas.orientation"></span>
+      <div id="canvasOrient" class="segmented" role="group" data-i18n-aria="canvas.orientation">
+        <button type="button" data-value="portrait" aria-pressed="false" data-i18n="canvas.portrait"></button>
+        <button type="button" data-value="landscape" class="on" aria-pressed="true" data-i18n="canvas.landscape"></button>
+      </div>
+    </div>
+    <div class="anno-row canvas-wh"><label class="field-row"><span data-i18n="canvas.width"></span><input id="canvasWidth" type="number" min="10" max="5000" step="any" data-i18n-aria="canvas.width"></label><label class="field-row"><span data-i18n="canvas.height"></span><input id="canvasHeight" type="number" min="10" max="5000" step="any" data-i18n-aria="canvas.height"></label></div>
+    <label class="field-row"><span data-i18n="canvas.background"></span><input id="canvasBg" type="color" value="#ffffff"></label>
+    <label class="field-row" data-i18n-title="canvas.marginTip"><span data-i18n="canvas.margin"></span><input id="canvasMargin" type="number" min="0" step="any"></label>
+    <label class="switch-row" data-i18n-title="canvas.snapTip"><span data-i18n="canvas.snap"></span><input id="canvasSnap" class="switch" type="checkbox" checked></label>
+    <label class="switch-row"><span data-i18n="canvas.guides"></span><input id="canvasGuides" class="switch" type="checkbox" checked></label>
+    <h4 class="anno-sub" data-i18n="canvas.templates"></h4>
+    <div id="canvasTemplates" class="canvas-templates">
+      <button class="btn small" type="button" data-template="lr" data-i18n="canvas.tpl.lr"></button>
+      <button class="btn small" type="button" data-template="tb" data-i18n="canvas.tpl.tb"></button>
+      <button class="btn small" type="button" data-template="lrBig" data-i18n="canvas.tpl.lrBig"></button>
+      <button class="btn small" type="button" data-template="tbBig" data-i18n="canvas.tpl.tbBig"></button>
+    </div>
+    <h4 class="anno-sub"><span data-i18n="canvas.panel"></span> <span id="canvasPanelName"></span></h4>
+    <div class="canvas-box">
+      <label class="field-row"><span>X</span><input id="canvasX" type="number" step="any" data-i18n-aria="canvas.x"></label>
+      <label class="field-row"><span>Y</span><input id="canvasY" type="number" step="any" data-i18n-aria="canvas.y"></label>
+      <label class="field-row"><span data-i18n="canvas.w"></span><input id="canvasW" type="number" min="5" step="any" data-i18n-aria="canvas.width"></label>
+      <label class="field-row"><span data-i18n="canvas.h"></span><input id="canvasH" type="number" min="5" step="any" data-i18n-aria="canvas.height"></label>
+    </div>
+    <p id="canvasOutside" class="dv-hint warn" hidden></p>
+    <button id="canvasFitPanels" class="btn wide" type="button" data-i18n-title="canvas.fitPanelsTip"><span data-i18n="canvas.fitPanels"></span></button>
+    <p class="dv-hint" data-i18n="canvas.unitsHint"></p>
+    </div>
+  </aside>
+</div>
+
+<section id="codePanel" class="code glass" data-open="true" aria-labelledby="codeTitle">
+  <div id="codeResize" class="code-resize" role="separator" aria-orientation="horizontal"></div>
+  <div class="code-head">
+    <button id="codeToggle" class="code-title" type="button" aria-expanded="true" aria-controls="codeBody">
+      <svg class="ic chev"><use href="#i-chevron"/></svg><h2 id="codeTitle" data-i18n="code.title"></h2>
+    </button>
+    <span id="codeNotes" class="code-notes"></span>
+    <span id="codeEditState" class="code-state" hidden data-i18n="code.editing"></span>
+    <button id="codeEdit" class="btn small" type="button" data-i18n-title="code.editTip"><svg class="ic"><use href="#i-code"/></svg><span data-i18n="code.edit"></span></button>
+    <button id="codeCancel" class="btn small" type="button" hidden data-i18n="code.cancel"></button>
+    <button id="codeApply" class="btn small primary" type="button" hidden data-i18n-title="code.applyTip"><span data-i18n="code.apply"></span></button>
+    <button id="codeDownload" class="btn small" type="button" data-i18n-title="code.downloadTip"><svg class="ic"><use href="#i-download"/></svg><span data-i18n="code.download"></span></button>
+    <button id="codeCopy" class="btn small" type="button"><svg class="ic"><use href="#i-copy"/></svg><span id="codeCopyText" data-i18n="code.copy"></span></button>
+  </div>
+  <details id="codeAdvanced" class="code-adv" hidden>
+    <summary data-i18n="code.advanced"></summary>
+    <div id="codePaths" class="code-paths"></div>
+    <p class="dv-hint" data-i18n="code.pathHint"></p>
+  </details>
+  <pre id="codeBody" class="code-body mono" tabindex="0" lang="en"><code id="codeText"></code></pre>
+  <p id="codeError" class="code-error" role="alert" hidden></p>
+  <textarea id="codeEditor" class="code-body code-editor mono" spellcheck="false" autocomplete="off" autocapitalize="off" lang="en" hidden data-i18n-aria="code.editor" data-i18n-placeholder="code.placeholder"></textarea>
+</section>
+
+<footer id="statusbar" class="glass">
+  <span class="stat"><span class="stat-k" data-i18n="status.tips"></span><b id="sTips">–</b></span>
+  <span class="stat"><span class="stat-k" data-i18n="status.nodes"></span><b id="sNodes">–</b></span>
+  <span class="stat"><span class="stat-k" data-i18n="status.rows"></span><b id="sRows">–</b></span>
+  <span class="stat"><span class="stat-k" data-i18n="status.renderer"></span><b id="sRenderer">–</b></span>
+  <span id="sBusy" class="stat busy" hidden data-i18n="status.loading"></span>
+  <span class="spacer"></span>
+  <span class="hint" data-i18n="status.hint"></span>
+</footer>
+  <div id="projectDlg" class="modal" hidden>
+    <section class="modal-box glass" role="alertdialog" aria-modal="true" aria-labelledby="projectDlgTitle" aria-describedby="projectDlgText">
+      <h2 id="projectDlgTitle" data-i18n="project.replaceTitle"></h2>
+      <p id="projectDlgText" data-i18n="project.replaceText"></p>
+      <div class="modal-actions">
+        <button id="projectDlgSave" class="btn primary" type="button" data-i18n="project.saveFirst"></button>
+        <button id="projectDlgDiscard" class="btn" type="button" data-i18n="project.discard"></button>
+        <button id="projectDlgCancel" class="btn" type="button" data-i18n="project.cancel"></button>
+      </div>
+    </section>
+  </div>
+  <div id="dataDlg" class="modal" hidden>
+    <section class="modal-box glass" role="alertdialog" aria-modal="true" aria-labelledby="dataDlgTitle" aria-describedby="dataDlgText">
+      <h2 id="dataDlgTitle" data-i18n="dc.removeTitle"></h2>
+      <p id="dataDlgText"></p>
+      <ul id="dataDlgList" class="meta-report"></ul>
+      <p data-i18n="dc.removeNote"></p>
+      <div class="modal-actions">
+        <button id="dataDlgRemove" class="btn primary" type="button" data-i18n="dc.remove"></button>
+        <button id="dataDlgCancel" class="btn" type="button" data-i18n="project.cancel"></button>
+      </div>
+    </section>
+  </div>
+  <section id="cladeDlg" class="pdf-dlg clade-dlg glass" role="dialog" aria-labelledby="cladeDlgTitle" hidden>
+    <div class="panel-head">
+      <h2 id="cladeDlgTitle" data-i18n="clade.import"></h2>
+      <button id="cladeDlgClose" class="icon-btn small" type="button" data-i18n-title="props.close" data-i18n-aria="props.close"><svg class="ic"><use href="#i-close"/></svg></button>
+    </div>
+    <div class="props-body">
+      <div class="props-sec">
+        <p id="cladeFileName" class="dv-hint"></p>
+        <div id="cladePreview" class="clade-preview"></div>
+        <label class="field-row"><span data-i18n="clade.tipColumn"></span><select id="cladeTipCol" data-i18n-aria="clade.tipColumn"></select></label>
+        <label class="field-row"><span data-i18n="clade.idColumn"></span><select id="cladeIdCol" data-i18n-aria="clade.idColumn"></select></label>
+        <p class="dv-hint" data-i18n="clade.importHint"></p>
+        <label id="cladeColorsRow" class="switch-row" hidden data-i18n-title="clade.restoreColorsTip"><span data-i18n="clade.restoreColors"></span><input id="cladeColors" class="switch" type="checkbox" checked></label>
+        <label id="cladeForceRow" class="switch-row" hidden data-i18n-title="clade.forceTip"><span data-i18n="clade.force"></span><input id="cladeForce" class="switch" type="checkbox"></label>
+        <ul id="cladeReport" class="dv-report clade-report" aria-live="polite"></ul>
+        <details id="cladeUnmatched" hidden><summary id="cladeUnmatchedTitle"></summary><pre id="cladeUnmatchedList" class="clade-unmatched"></pre></details>
+        <div class="anno-row">
+          <button id="cladeCancel" class="btn" type="button" data-i18n="clade.cancel"></button>
+          <button id="cladeConfirm" class="btn primary" type="button" disabled data-i18n="clade.apply"></button>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section id="pdfDlg" class="pdf-dlg glass" role="dialog" aria-labelledby="pdfDlgTitle" hidden>
+    <div class="panel-head">
+      <h2 id="pdfDlgTitle" data-i18n="pdf.title"></h2>
+      <button id="pdfDlgClose" class="icon-btn small" type="button" data-i18n-title="props.close" data-i18n-aria="props.close"><svg class="ic"><use href="#i-close"/></svg></button>
+    </div>
+    <div class="props-body">
+      <div class="props-sec">
+        <div id="pdfMode" class="segmented grid2 pdf-mode" role="group" data-i18n-aria="pdf.mode">
+          <button type="button" data-value="single" class="on" aria-pressed="true" data-i18n="pdf.single"></button>
+          <button type="button" data-value="multi" aria-pressed="false" data-i18n="pdf.multi"></button>
+        </div>
+        <label class="field-row pdf-row"><span data-i18n="pdf.size"></span><select id="pdfSize" data-i18n-aria="pdf.size"><option>A4</option><option>A3</option><option>A2</option><option>A1</option><option>A0</option><option>Letter</option><option>Tabloid</option></select></label>
+        <label class="field-row pdf-row"><span data-i18n="pdf.orientation"></span><select id="pdfOrient" data-i18n-aria="pdf.orientation"><option value="auto" data-i18n="pdf.auto"></option><option value="portrait" data-i18n="pdf.portrait"></option><option value="landscape" data-i18n="pdf.landscape"></option></select></label>
+      </div>
+      <div class="props-sec">
+        <dl id="pdfSummary" class="kv"></dl>
+        <p id="pdfNote" class="pdf-note" hidden></p>
+        <button id="pdfRun" class="btn wide" type="button"><svg class="ic"><use href="#i-download"/></svg><span data-i18n="pdf.run"></span></button>
+      </div>
+    </div>
+  </section>
+<pre id="info" hidden></pre>
+<footer id="icp"><a href="http://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">蜀ICP备2025140770号-5</a></footer>
+<script src="dist/app.js"></script>
+</body>
+</html>

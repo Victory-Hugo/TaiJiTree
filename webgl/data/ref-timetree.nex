@@ -1,0 +1,8 @@
+#NEXUS
+begin taxa;
+  dimensions ntax=14;
+  taxlabels t1 t2 t3 t4 t5 t6 t7 t8 t9 t10 t11 t12 t13 t14;
+end;
+begin trees;
+  tree TREE1 = [&R] ((t1[&height=1e-06]:0.775596,(t2[&height=0.095343]:0.222464,(t3[&height=1e-06]:0.008815,t4[&height=1e-06]:0.008815)[&height=0.008816,height_0.95_HPD={0,0.03383},height_median=0.008816]:0.308991)[&height=0.317807,height_0.95_HPD={0.266717,0.332846},height_median=0.317807]:0.45779)[&height=0.775597,height_0.95_HPD={0.708856,0.805849},height_median=0.775597]:1.148299,((t5[&height=0.109123]:0.254619,((t6[&height=0]:0.253659,t7[&height=0]:0.253659)[&height=0.253659,height_0.95_HPD={0.188695,0.323608},height_median=0.253659]:0.095346,(t8[&height=0]:0.256709,(t9[&height=0.068989]:0.160974,t10[&height=0]:0.229963)[&height=0.229963,height_0.95_HPD={0.172561,0.28931},height_median=0.229963]:0.026746)[&height=0.256709,height_0.95_HPD={0.231094,0.268499},height_median=0.256709]:0.092296)[&height=0.349005,height_0.95_HPD={0.325493,0.390629},height_median=0.349005]:0.014737)[&height=0.363742,height_0.95_HPD={0.300162,0.385679},height_median=0.363742]:0.133738,((t11[&height=0]:0.09879,(t12[&height=1e-06]:0.098468,t13[&height=1e-06]:0.098468)[&height=0.098469,height_0.95_HPD={0.074012,0.156198},height_median=0.098469]:0.000321)[&height=0.09879,height_0.95_HPD={0.06017,0.175627},height_median=0.09879]:0.076431,t14[&height=0]:0.175221)[&height=0.175221,height_0.95_HPD={0.136588,0.229383},height_median=0.175221]:0.322259)[&height=0.49748,height_0.95_HPD={0.470728,0.576805},height_median=0.49748]:1.426416)[&height=1.923896,height_0.95_HPD={1.880551,1.947752},height_median=1.923896];
+end;

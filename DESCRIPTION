@@ -1,0 +1,53 @@
+Package: taijitree
+Title: TaiJiTree bridges interactive exploration and reproducible code for million-tip phylogenies
+Version: 1.0.0
+Authors@R: c(
+    person("Lintao", "Luo", email = "giantlinlinlin@gmail.com",
+           role = c("aut", "cre")),
+    person("The Noto Project Authors", role = "cph",
+           comment = "Noto Sans font subset embedded in PDF export; SIL OFL 1.1"),
+    person("Adobe", role = "cph",
+           comment = "Symbol font metrics and Adobe-GB1 character coverage used in PDF export"),
+    person("EOX IT Services GmbH", role = "cph",
+           comment = "geotiff.js, the GeoTIFF reader bundled in studio; MIT"),
+    person("Esri", role = "cph",
+           comment = "LERC decoder bundled with geotiff.js in studio; Apache-2.0"))
+Description: TaiJiTree provides an integrated visualization solution consisting of two complementary components, the TaiJiTree R package and TaiJiTree Studio, combining a concise R plotting grammar with an interactive graphical interface.
+License: MIT + file LICENSE
+Copyright: inst/COPYRIGHTS
+Encoding: UTF-8
+LazyData: true
+LazyDataCompression: xz
+Roxygen: list(markdown = TRUE)
+RoxygenNote: 7.3.3
+Depends:
+    R (>= 4.1.0)
+Imports:
+    ggplot2,
+    ape,
+    methods,
+    ggnewscale,
+    grid,
+    rlang,
+    scales,
+    tools
+Suggests:
+    dplyr,
+    htmlwidgets,
+    jsonlite,
+    lisa,
+    png,
+    ragg,
+    svglite,
+    MetBrewer,
+    openxlsx,
+    treeio,
+    xml2,
+    ggiraph,
+    readr,
+    terra,
+    readxl,
+    testthat (>= 3.0.0),
+    tibble
+Config/testthat/edition: 3
+Config/Needs/website: pkgdown

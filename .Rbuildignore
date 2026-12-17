@@ -1,0 +1,15 @@
+^LICENSE\.md$
+^README\.md$
+^README\.zh-CN\.md$
+^\.Rproj\.user$
+^.*\.Rproj$
+^webgl$
+^img$
+^_pkgdown\.yml$
+^pkgdown$
+^site$
+^data-raw$
+^vignettes$
+^tests/testthat/Rplots\.pdf$
+^tests/testthat/testthat-problems\.rds$
+^\.github$

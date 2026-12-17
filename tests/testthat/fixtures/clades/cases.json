@@ -1,0 +1,1968 @@
+{
+ "match": [
+  {
+   "name": "one clade",
+   "tree": "(((a:1,b:1):1,(c:1,(d:1,e:1):1):1):1,((f:1,g:1):1,h:2):1);",
+   "map": [
+    [
+     "a",
+     "Clade_1"
+    ],
+    [
+     "b",
+     "Clade_1"
+    ]
+   ],
+   "ok": true,
+   "clades": [
+    {
+     "id": "Clade_1",
+     "tips": [
+      "a",
+      "b"
+     ],
+     "source": 2,
+     "matched": 2,
+     "covered": 2,
+     "extra": 0,
+     "unmatched": [],
+     "root": false
+    }
+   ],
+   "skipped": [],
+   "conflicts": [],
+   "totals": {
+    "fileTips": 2,
+    "matchedTips": 2,
+    "unmatchedTips": 0,
+    "foldable": 1,
+    "coveredTips": 2,
+    "extraTips": 0,
+    "skipped": 0
+   }
+  },
+  {
+   "name": "several clades",
+   "tree": "(((a:1,b:1):1,(c:1,(d:1,e:1):1):1):1,((f:1,g:1):1,h:2):1);",
+   "map": [
+    [
+     "a",
+     "C1"
+    ],
+    [
+     "b",
+     "C1"
+    ],
+    [
+     "f",
+     "C2"
+    ],
+    [
+     "g",
+     "C2"
+    ]
+   ],
+   "ok": true,
+   "clades": [
+    {
+     "id": "C1",
+     "tips": [
+      "a",
+      "b"
+     ],
+     "source": 2,
+     "matched": 2,
+     "covered": 2,
+     "extra": 0,
+     "unmatched": [],
+     "root": false
+    },
+    {
+     "id": "C2",
+     "tips": [
+      "f",
+      "g"
+     ],
+     "source": 2,
+     "matched": 2,
+     "covered": 2,
+     "extra": 0,
+     "unmatched": [],
+     "root": false
+    }
+   ],
+   "skipped": [],
+   "conflicts": [],
+   "totals": {
+    "foldable": 2,
+    "coveredTips": 4,
+    "extraTips": 0
+   }
+  },
+  {
+   "name": "tips need not be monophyletic",
+   "tree": "(((a:1,b:1):1,(c:1,(d:1,e:1):1):1):1,((f:1,g:1):1,h:2):1);",
+   "map": [
+    [
+     "a",
+     "C1"
+    ],
+    [
+     "c",
+     "C1"
+    ]
+   ],
+   "ok": true,
+   "clades": [
+    {
+     "id": "C1",
+     "tips": [
+      "a",
+      "b",
+      "c",
+      "d",
+      "e"
+     ],
+     "source": 2,
+     "matched": 2,
+     "covered": 5,
+     "extra": 3,
+     "unmatched": [],
+     "root": false
+    }
+   ],
+   "skipped": [],
+   "conflicts": [],
+   "totals": {
+    "matchedTips": 2,
+    "coveredTips": 5,
+    "extraTips": 3
+   }
+  },
+  {
+   "name": "legal nesting",
+   "tree": "(((a:1,b:1):1,(c:1,(d:1,e:1):1):1):1,((f:1,g:1):1,h:2):1);",
+   "map": [
+    [
+     "d",
+     "inner"
+    ],
+    [
+     "e",
+     "inner"
+    ],
+    [
+     "a",
+     "outer"
+    ],
+    [
+     "c",
+     "outer"
+    ]
+   ],
+   "ok": true,
+   "clades": [
+    {
+     "id": "inner",
+     "tips": [
+      "d",
+      "e"
+     ],
+     "source": 2,
+     "matched": 2,
+     "covered": 2,
+     "extra": 0,
+     "unmatched": [],
+     "root": false
+    },
+    {
+     "id": "outer",
+     "tips": [
+      "a",
+      "b",
+      "c",
+      "d",
+      "e"
+     ],
+     "source": 2,
+     "matched": 2,
+     "covered": 5,
+     "extra": 3,
+     "unmatched": [],
+     "root": false
+    }
+   ],
+   "skipped": [],
+   "conflicts": [],
+   "totals": {
+    "foldable": 2,
+    "coveredTips": 5,
+    "extraTips": 1
+   }
+  },
+  {
+   "name": "two ids on one mrca",
+   "tree": "(((a:1,b:1):1,(c:1,(d:1,e:1):1):1):1,((f:1,g:1):1,h:2):1);",
+   "map": [
+    [
+     "a",
+     "A"
+    ],
+    [
+     "c",
+     "A"
+    ],
+    [
+     "b",
+     "B"
+    ],
+    [
+     "d",
+     "B"
+    ]
+   ],
+   "ok": false,
+   "clades": [
+    {
+     "id": "A",
+     "tips": [
+      "a",
+      "b",
+      "c",
+      "d",
+      "e"
+     ],
+     "source": 2,
+     "matched": 2,
+     "covered": 5,
+     "extra": 3,
+     "unmatched": [],
+     "root": false
+    },
+    {
+     "id": "B",
+     "tips": [
+      "a",
+      "b",
+      "c",
+      "d",
+      "e"
+     ],
+     "source": 2,
+     "matched": 2,
+     "covered": 5,
+     "extra": 3,
+     "unmatched": [],
+     "root": false
+    }
+   ],
+   "skipped": [],
+   "conflicts": [
+    "sameMrca"
+   ]
+  },
+  {
+   "name": "duplicates empties and unmatched",
+   "tree": "(((a:1,b:1):1,(c:1,(d:1,e:1):1):1):1,((f:1,g:1):1,h:2):1);",
+   "map": [
+    [
+     "a",
+     "C1"
+    ],
+    [
+     "a",
+     "C1"
+    ],
+    [
+     "",
+     "C1"
+    ],
+    [
+     "b",
+     "C1"
+    ],
+    [
+     "c",
+     ""
+    ],
+    [
+     "zz",
+     "C1"
+    ]
+   ],
+   "ok": true,
+   "clades": [
+    {
+     "id": "C1",
+     "tips": [
+      "a",
+      "b"
+     ],
+     "source": 3,
+     "matched": 2,
+     "covered": 2,
+     "extra": 0,
+     "unmatched": [
+      "zz"
+     ],
+     "root": false
+    }
+   ],
+   "skipped": [],
+   "conflicts": [],
+   "totals": {
+    "fileTips": 4,
+    "assignedTips": 3,
+    "unassignedTips": 1,
+    "matchedTips": 2,
+    "unmatchedTips": 1,
+    "duplicateRows": 1,
+    "emptyTipRows": 1,
+    "foldable": 1,
+    "coveredTips": 2,
+    "extraTips": 0
+   }
+  },
+  {
+   "name": "one tip in two clades",
+   "tree": "(((a:1,b:1):1,(c:1,(d:1,e:1):1):1):1,((f:1,g:1):1,h:2):1);",
+   "map": [
+    [
+     "a",
+     "C1"
+    ],
+    [
+     "a",
+     "C2"
+    ],
+    [
+     "b",
+     "C1"
+    ],
+    [
+     "c",
+     "C2"
+    ]
+   ],
+   "ok": false,
+   "clades": null,
+   "skipped": null,
+   "conflicts": [
+    "tipMultipleClades"
+   ]
+  },
+  {
+   "name": "invalid id",
+   "tree": "(((a:1,b:1):1,(c:1,(d:1,e:1):1):1):1,((f:1,g:1):1,h:2):1);",
+   "map": [
+    [
+     "a",
+     "(all)"
+    ],
+    [
+     "b",
+     "(all)"
+    ]
+   ],
+   "ok": false,
+   "clades": null,
+   "skipped": null,
+   "conflicts": [
+    "invalidId"
+   ]
+  },
+  {
+   "name": "partial overlap with tree B",
+   "tree": "(((b:1,f:1):1,(c:1,g:1):1,d:1):1,(x:1,y:1):1);",
+   "map": [
+    [
+     "a",
+     "Clade_1"
+    ],
+    [
+     "b",
+     "Clade_1"
+    ],
+    [
+     "c",
+     "Clade_1"
+    ],
+    [
+     "d",
+     "Clade_1"
+    ],
+    [
+     "e",
+     "Clade_1"
+    ]
+   ],
+   "ok": true,
+   "clades": [
+    {
+     "id": "Clade_1",
+     "tips": [
+      "b",
+      "c",
+      "d",
+      "f",
+      "g"
+     ],
+     "source": 5,
+     "matched": 3,
+     "covered": 5,
+     "extra": 2,
+     "unmatched": [
+      "a",
+      "e"
+     ],
+     "root": false
+    }
+   ],
+   "skipped": [],
+   "conflicts": [],
+   "totals": {
+    "fileTips": 5,
+    "matchedTips": 3,
+    "unmatchedTips": 2,
+    "foldable": 1,
+    "coveredTips": 5,
+    "extraTips": 2
+   }
+  },
+  {
+   "name": "same tips in another order",
+   "tree": "((h:2,(g:1,f:1):1):1,(((e:1,d:1):1,c:1):1,(b:1,a:1):1):1);",
+   "map": [
+    [
+     "a",
+     "C1"
+    ],
+    [
+     "b",
+     "C1"
+    ],
+    [
+     "d",
+     "C2"
+    ],
+    [
+     "e",
+     "C2"
+    ]
+   ],
+   "ok": true,
+   "clades": [
+    {
+     "id": "C1",
+     "tips": [
+      "a",
+      "b"
+     ],
+     "source": 2,
+     "matched": 2,
+     "covered": 2,
+     "extra": 0,
+     "unmatched": [],
+     "root": false
+    },
+    {
+     "id": "C2",
+     "tips": [
+      "d",
+      "e"
+     ],
+     "source": 2,
+     "matched": 2,
+     "covered": 2,
+     "extra": 0,
+     "unmatched": [],
+     "root": false
+    }
+   ],
+   "skipped": [],
+   "conflicts": [],
+   "totals": {
+    "foldable": 2,
+    "coveredTips": 4
+   }
+  },
+  {
+   "name": "another topology",
+   "tree": "(((a:1,d:1):1,(b:1,e:1):1):1,(c:1,(f:1,(g:1,h:1):1):1):1);",
+   "map": [
+    [
+     "a",
+     "C1"
+    ],
+    [
+     "b",
+     "C1"
+    ],
+    [
+     "d",
+     "C2"
+    ],
+    [
+     "f",
+     "C2"
+    ]
+   ],
+   "ok": true,
+   "clades": [
+    {
+     "id": "C1",
+     "tips": [
+      "a",
+      "b",
+      "d",
+      "e"
+     ],
+     "source": 2,
+     "matched": 2,
+     "covered": 4,
+     "extra": 2,
+     "unmatched": [],
+     "root": false
+    },
+    {
+     "id": "C2",
+     "tips": [
+      "a",
+      "b",
+      "c",
+      "d",
+      "e",
+      "f",
+      "g",
+      "h"
+     ],
+     "source": 2,
+     "matched": 2,
+     "covered": 8,
+     "extra": 6,
+     "unmatched": [],
+     "root": true
+    }
+   ],
+   "skipped": [],
+   "conflicts": [],
+   "totals": {
+    "foldable": 1,
+    "rootClades": 1,
+    "coveredTips": 4,
+    "extraTips": 2
+   }
+  },
+  {
+   "name": "another topology nests differently",
+   "tree": "(((a:1,d:1):1,(b:1,e:1):1):1,(c:1,(f:1,(g:1,h:1):1):1):1);",
+   "map": [
+    [
+     "a",
+     "C1"
+    ],
+    [
+     "d",
+     "C1"
+    ],
+    [
+     "a2",
+     "C1"
+    ],
+    [
+     "b",
+     "C2"
+    ],
+    [
+     "a3",
+     "C2"
+    ],
+    [
+     "e",
+     "C2"
+    ],
+    [
+     "g",
+     "C3"
+    ],
+    [
+     "f",
+     "C3"
+    ]
+   ],
+   "ok": true,
+   "clades": [
+    {
+     "id": "C1",
+     "tips": [
+      "a",
+      "d"
+     ],
+     "source": 3,
+     "matched": 2,
+     "covered": 2,
+     "extra": 0,
+     "unmatched": [
+      "a2"
+     ],
+     "root": false
+    },
+    {
+     "id": "C2",
+     "tips": [
+      "b",
+      "e"
+     ],
+     "source": 3,
+     "matched": 2,
+     "covered": 2,
+     "extra": 0,
+     "unmatched": [
+      "a3"
+     ],
+     "root": false
+    },
+    {
+     "id": "C3",
+     "tips": [
+      "f",
+      "g",
+      "h"
+     ],
+     "source": 2,
+     "matched": 2,
+     "covered": 3,
+     "extra": 1,
+     "unmatched": [],
+     "root": false
+    }
+   ],
+   "skipped": [],
+   "conflicts": [],
+   "totals": {
+    "foldable": 3,
+    "coveredTips": 7,
+    "extraTips": 1,
+    "unmatchedTips": 2
+   }
+  },
+  {
+   "name": "one tip and no tip are skipped",
+   "tree": "(((a:1,b:1):1,(c:1,(d:1,e:1):1):1):1,((f:1,g:1):1,h:2):1);",
+   "map": [
+    [
+     "a",
+     "One"
+    ],
+    [
+     "x",
+     "One"
+    ],
+    [
+     "y",
+     "None"
+    ],
+    [
+     "z",
+     "None"
+    ],
+    [
+     "b",
+     "Fine"
+    ],
+    [
+     "c",
+     "Fine"
+    ]
+   ],
+   "ok": true,
+   "clades": [
+    {
+     "id": "Fine",
+     "tips": [
+      "a",
+      "b",
+      "c",
+      "d",
+      "e"
+     ],
+     "source": 2,
+     "matched": 2,
+     "covered": 5,
+     "extra": 3,
+     "unmatched": [],
+     "root": false
+    }
+   ],
+   "skipped": [
+    {
+     "id": "One",
+     "reason": "singleTip",
+     "tip": "a"
+    },
+    {
+     "id": "None",
+     "reason": "noMatch"
+    }
+   ],
+   "conflicts": [],
+   "totals": {
+    "fileTips": 6,
+    "matchedTips": 3,
+    "unmatchedTips": 3,
+    "foldable": 1,
+    "skipped": 2
+   }
+  },
+  {
+   "name": "mrca is the root",
+   "tree": "(((a:1,b:1):1,(c:1,(d:1,e:1):1):1):1,((f:1,g:1):1,h:2):1);",
+   "map": [
+    [
+     "a",
+     "Whole"
+    ],
+    [
+     "h",
+     "Whole"
+    ]
+   ],
+   "ok": true,
+   "clades": [
+    {
+     "id": "Whole",
+     "tips": [
+      "a",
+      "b",
+      "c",
+      "d",
+      "e",
+      "f",
+      "g",
+      "h"
+     ],
+     "source": 2,
+     "matched": 2,
+     "covered": 8,
+     "extra": 6,
+     "unmatched": [],
+     "root": true
+    }
+   ],
+   "skipped": [],
+   "conflicts": [],
+   "totals": {
+    "foldable": 0,
+    "rootClades": 1,
+    "coveredTips": 0,
+    "extraTips": 0
+   }
+  },
+  {
+   "name": "import again reuses",
+   "tree": "(((a:1,b:1):1,(c:1,(d:1,e:1):1):1):1,((f:1,g:1):1,h:2):1);",
+   "existing": [
+    {
+     "tips": [
+      "a",
+      "b"
+     ],
+     "id": "C1"
+    }
+   ],
+   "map": [
+    [
+     "a",
+     "C1"
+    ],
+    [
+     "b",
+     "C1"
+    ]
+   ],
+   "ok": true,
+   "clades": [
+    {
+     "id": "C1",
+     "tips": [
+      "a",
+      "b"
+     ],
+     "source": 2,
+     "matched": 2,
+     "covered": 2,
+     "extra": 0,
+     "unmatched": [],
+     "root": false
+    }
+   ],
+   "skipped": [],
+   "conflicts": [],
+   "reused": [
+    "C1"
+   ]
+  },
+  {
+   "name": "id held by another clade",
+   "tree": "(((a:1,b:1):1,(c:1,(d:1,e:1):1):1):1,((f:1,g:1):1,h:2):1);",
+   "existing": [
+    {
+     "tips": [
+      "a",
+      "b"
+     ],
+     "id": "C1"
+    }
+   ],
+   "map": [
+    [
+     "f",
+     "C1"
+    ],
+    [
+     "g",
+     "C1"
+    ]
+   ],
+   "ok": false,
+   "clades": null,
+   "skipped": [],
+   "conflicts": [
+    "idInUse"
+   ]
+  },
+  {
+   "name": "node held by another id",
+   "tree": "(((a:1,b:1):1,(c:1,(d:1,e:1):1):1):1,((f:1,g:1):1,h:2):1);",
+   "existing": [
+    {
+     "tips": [
+      "a",
+      "b"
+     ],
+     "id": "C1"
+    }
+   ],
+   "map": [
+    [
+     "a",
+     "C2"
+    ],
+    [
+     "b",
+     "C2"
+    ]
+   ],
+   "ok": false,
+   "clades": null,
+   "skipped": [],
+   "conflicts": [
+    "nodeHasOtherId"
+   ]
+  },
+  {
+   "name": "tip not unique in the tree",
+   "tree": "((a:1,a:1):1,(b:1,c:1):1);",
+   "map": [
+    [
+     "a",
+     "C1"
+    ],
+    [
+     "b",
+     "C1"
+    ]
+   ],
+   "ok": false,
+   "clades": null,
+   "skipped": null,
+   "conflicts": [
+    "ambiguousTip"
+   ]
+  },
+  {
+   "name": "basal polytomy",
+   "tree": "(a:1,b:1,(c:1,d:1):1);",
+   "map": [
+    [
+     "c",
+     "C1"
+    ],
+    [
+     "d",
+     "C1"
+    ]
+   ],
+   "ok": true,
+   "clades": [
+    {
+     "id": "C1",
+     "tips": [
+      "c",
+      "d"
+     ],
+     "source": 2,
+     "matched": 2,
+     "covered": 2,
+     "extra": 0,
+     "unmatched": [],
+     "root": false
+    }
+   ],
+   "skipped": [],
+   "conflicts": [],
+   "unrooted": true
+  },
+  {
+   "name": "labels are text",
+   "tree": "((001:1,002:1):1,(1:1,2:1):1);",
+   "map": [
+    [
+     "001",
+     "C1"
+    ],
+    [
+     "002",
+     "C1"
+    ],
+    [
+     "3",
+     "C1"
+    ]
+   ],
+   "ok": true,
+   "clades": [
+    {
+     "id": "C1",
+     "tips": [
+      "001",
+      "002"
+     ],
+     "source": 3,
+     "matched": 2,
+     "covered": 2,
+     "extra": 0,
+     "unmatched": [
+      "3"
+     ],
+     "root": false
+    }
+   ],
+   "skipped": [],
+   "conflicts": []
+  }
+ ],
+ "inherit": [
+  {
+   "name": "all tips kept",
+   "tree": "(((a:1,b:1):1,(c:1,(d:1,e:1):1):1):1,((f:1,g:1):1,h:2):1);",
+   "clades": [
+    {
+     "id": "C1",
+     "tips": [
+      "a",
+      "b"
+     ],
+     "collapsed": true
+    }
+   ],
+   "remove": [
+    "h"
+   ],
+   "expect": [
+    {
+     "id": "C1",
+     "tips": [
+      "a",
+      "b"
+     ],
+     "state": "collapsed"
+    }
+   ],
+   "dropped": []
+  },
+  {
+   "name": "part of the tips kept",
+   "tree": "(((a:1,b:1):1,(c:1,(d:1,e:1):1):1):1,((f:1,g:1):1,h:2):1);",
+   "clades": [
+    {
+     "id": "C1",
+     "tips": [
+      "c",
+      "e"
+     ],
+     "collapsed": true
+    }
+   ],
+   "remove": [
+    "e"
+   ],
+   "expect": [
+    {
+     "id": "C1",
+     "tips": [
+      "c",
+      "d"
+     ],
+     "state": "collapsed"
+    }
+   ],
+   "dropped": []
+  },
+  {
+   "name": "one tip kept",
+   "tree": "(((a:1,b:1):1,(c:1,(d:1,e:1):1):1):1,((f:1,g:1):1,h:2):1);",
+   "clades": [
+    {
+     "id": "C1",
+     "tips": [
+      "a",
+      "b"
+     ],
+     "collapsed": true
+    }
+   ],
+   "remove": [
+    "a"
+   ],
+   "expect": [],
+   "dropped": [
+    {
+     "id": "C1",
+     "reason": "singleTip",
+     "tip": "b"
+    }
+   ]
+  },
+  {
+   "name": "no tip kept",
+   "tree": "(((a:1,b:1):1,(c:1,(d:1,e:1):1):1):1,((f:1,g:1):1,h:2):1);",
+   "clades": [
+    {
+     "id": "C1",
+     "tips": [
+      "a",
+      "b"
+     ],
+     "collapsed": true
+    }
+   ],
+   "remove": [
+    "a",
+    "b"
+   ],
+   "expect": [],
+   "dropped": [
+    {
+     "id": "C1",
+     "reason": "noTips"
+    }
+   ]
+  },
+  {
+   "name": "nesting stays",
+   "tree": "(((a:1,b:1):1,(c:1,(d:1,e:1):1):1):1,((f:1,g:1):1,h:2):1);",
+   "clades": [
+    {
+     "id": "outer",
+     "tips": [
+      "a",
+      "c"
+     ],
+     "collapsed": true
+    },
+    {
+     "id": "inner",
+     "tips": [
+      "d",
+      "e"
+     ],
+     "collapsed": true
+    }
+   ],
+   "remove": [
+    "a"
+   ],
+   "expect": [
+    {
+     "id": "outer",
+     "tips": [
+      "b",
+      "c",
+      "d",
+      "e"
+     ],
+     "state": "collapsed"
+    },
+    {
+     "id": "inner",
+     "tips": [
+      "d",
+      "e"
+     ],
+     "state": "nested"
+    }
+   ],
+   "dropped": []
+  },
+  {
+   "name": "two clades come to one node",
+   "tree": "(((a:1,b:1):1,(c:1,(d:1,e:1):1):1):1,((f:1,g:1):1,h:2):1);",
+   "clades": [
+    {
+     "id": "outer",
+     "tips": [
+      "c",
+      "e"
+     ],
+     "collapsed": true
+    },
+    {
+     "id": "inner",
+     "tips": [
+      "d",
+      "e"
+     ],
+     "collapsed": true
+    }
+   ],
+   "remove": [
+    "c"
+   ],
+   "expect": [
+    {
+     "id": "inner",
+     "tips": [
+      "d",
+      "e"
+     ],
+     "state": "collapsed"
+    }
+   ],
+   "dropped": [
+    {
+     "id": "outer",
+     "reason": "merged",
+     "into": "inner"
+    }
+   ]
+  },
+  {
+   "name": "kept tips are the whole clade",
+   "tree": "(((a:1,b:1):1,(c:1,(d:1,e:1):1):1):1,((f:1,g:1):1,h:2):1);",
+   "clades": [
+    {
+     "id": "C1",
+     "tips": [
+      "a",
+      "c"
+     ],
+     "collapsed": true
+    }
+   ],
+   "keep": [
+    "a",
+    "b",
+    "c"
+   ],
+   "expect": [
+    {
+     "id": "C1",
+     "tips": [
+      "a",
+      "b",
+      "c"
+     ],
+     "state": "root"
+    }
+   ],
+   "dropped": []
+  },
+  {
+   "name": "subtree of a node",
+   "tree": "(((a:1,b:1):1,(c:1,(d:1,e:1):1):1):1,((f:1,g:1):1,h:2):1);",
+   "clades": [
+    {
+     "id": "C1",
+     "tips": [
+      "d",
+      "e"
+     ],
+     "collapsed": true
+    },
+    {
+     "id": "C2",
+     "tips": [
+      "f",
+      "g"
+     ],
+     "collapsed": true
+    }
+   ],
+   "prune": [
+    "a",
+    "c"
+   ],
+   "expect": [
+    {
+     "id": "C1",
+     "tips": [
+      "d",
+      "e"
+     ],
+     "state": "collapsed"
+    }
+   ],
+   "dropped": [
+    {
+     "id": "C2",
+     "reason": "noTips"
+    }
+   ]
+  },
+  {
+   "name": "expanded clade keeps its id",
+   "tree": "(((a:1,b:1):1,(c:1,(d:1,e:1):1):1):1,((f:1,g:1):1,h:2):1);",
+   "clades": [
+    {
+     "id": "C1",
+     "tips": [
+      "a",
+      "c"
+     ],
+     "collapsed": false
+    },
+    {
+     "id": "C2",
+     "tips": [
+      "d",
+      "e"
+     ],
+     "collapsed": true
+    }
+   ],
+   "remove": [
+    "b"
+   ],
+   "expect": [
+    {
+     "id": "C2",
+     "tips": [
+      "d",
+      "e"
+     ],
+     "state": "collapsed"
+    }
+   ],
+   "memory": [
+    "C1"
+   ],
+   "dropped": []
+  }
+ ],
+ "stats": {
+  "tree": "(((a:1,b:1):1,(c:1,(d:1,e:1):1):1):1,((f:1,g:1):1,h:2):1);",
+  "clades": [
+   {
+    "id": "outer",
+    "tips": [
+     "a",
+     "c"
+    ]
+   },
+   {
+    "id": "inner",
+    "tips": [
+     "d",
+     "e"
+    ]
+   },
+   {
+    "id": "other",
+    "tips": [
+     "f",
+     "g"
+    ]
+   }
+  ],
+  "data": "tip_label\tSex\tAge\tPop\tScore\tText\na\tF\t30\tP1\t1.5\t1\nb\tM\t40\tP1\tNaN\tx\nc\tF\tNA\tP2\tInf\t3\nd\tNA\t50\tP2\t2.5\tNA\ne\tF\t60\t\t\t5\nf\tM\tNA\tP1\t3\tNA\ng\tNA\tNA\tP1\t4\tNA\nh\tF\t99\tP3\t5\t9\n",
+  "summary": {
+   "columns": [
+    "clade_id",
+    "n_tips",
+    "state",
+    "Sex[F].n",
+    "Sex[F].prop",
+    "Sex[M].n",
+    "Sex[M].prop",
+    "Sex.missing",
+    "Age.mean",
+    "Age.median",
+    "Age.sd",
+    "Age.min",
+    "Age.max",
+    "Age.n",
+    "Age.missing",
+    "Pop[P1].n",
+    "Pop[P1].prop",
+    "Pop[P2].n",
+    "Pop[P2].prop",
+    "Pop.missing",
+    "Score.mean",
+    "Score.median",
+    "Score.sd",
+    "Score.min",
+    "Score.max",
+    "Score.n",
+    "Score.missing",
+    "Text[1].n",
+    "Text[1].prop",
+    "Text[3].n",
+    "Text[3].prop",
+    "Text[5].n",
+    "Text[5].prop",
+    "Text[x].n",
+    "Text[x].prop",
+    "Text.missing"
+   ],
+   "rows": [
+    [
+     "outer",
+     5,
+     "collapsed",
+     3,
+     0.75,
+     1,
+     0.25,
+     1,
+     45,
+     45.0,
+     12.909944487358056,
+     30,
+     60,
+     4,
+     1,
+     2,
+     0.5,
+     2,
+     0.5,
+     1,
+     2.0,
+     2.0,
+     0.7071067811865476,
+     1.5,
+     2.5,
+     2,
+     3,
+     1,
+     0.25,
+     1,
+     0.25,
+     1,
+     0.25,
+     1,
+     0.25,
+     1
+    ],
+    [
+     "inner",
+     2,
+     "nested",
+     1,
+     1.0,
+     0,
+     0.0,
+     1,
+     55,
+     55.0,
+     7.0710678118654755,
+     50,
+     60,
+     2,
+     0,
+     0,
+     0.0,
+     1,
+     1.0,
+     1,
+     2.5,
+     2.5,
+     null,
+     2.5,
+     2.5,
+     1,
+     1,
+     0,
+     0.0,
+     0,
+     0.0,
+     1,
+     1.0,
+     0,
+     0.0,
+     1
+    ],
+    [
+     "other",
+     2,
+     "collapsed",
+     0,
+     0.0,
+     1,
+     1.0,
+     1,
+     null,
+     null,
+     null,
+     null,
+     null,
+     0,
+     2,
+     2,
+     1.0,
+     0,
+     0.0,
+     0,
+     3.5,
+     3.5,
+     0.7071067811865476,
+     3,
+     4,
+     2,
+     0,
+     0,
+     null,
+     0,
+     null,
+     0,
+     null,
+     0,
+     null,
+     2
+    ],
+    [
+     "(all)",
+     7,
+     "",
+     3,
+     0.6,
+     2,
+     0.4,
+     2,
+     45,
+     45.0,
+     12.909944487358056,
+     30,
+     60,
+     4,
+     3,
+     4,
+     0.6666666666666666,
+     2,
+     0.3333333333333333,
+     1,
+     2.75,
+     2.75,
+     1.0408329997330663,
+     1.5,
+     4,
+     4,
+     3,
+     1,
+     0.25,
+     1,
+     0.25,
+     1,
+     0.25,
+     1,
+     0.25,
+     3
+    ]
+   ]
+  },
+  "pivots": [
+   {
+    "name": "Sex by clade",
+    "spec": {
+     "rows": "clade_id",
+     "cols": "Sex",
+     "fun": "count"
+    },
+    "columns": [
+     "clade_id",
+     "F",
+     "M",
+     "(missing)"
+    ],
+    "rows": [
+     [
+      "outer",
+      3,
+      1,
+      1
+     ],
+     [
+      "inner",
+      1,
+      0,
+      1
+     ],
+     [
+      "other",
+      0,
+      1,
+      1
+     ],
+     [
+      "(all)",
+      3,
+      2,
+      2
+     ]
+    ]
+   },
+   {
+    "name": "Sex shares",
+    "spec": {
+     "rows": "clade_id",
+     "cols": "Sex",
+     "fun": "prop"
+    },
+    "columns": [
+     "clade_id",
+     "F",
+     "M",
+     "(missing)"
+    ],
+    "rows": [
+     [
+      "outer",
+      0.75,
+      0.25,
+      null
+     ],
+     [
+      "inner",
+      1.0,
+      0.0,
+      null
+     ],
+     [
+      "other",
+      0.0,
+      1.0,
+      null
+     ],
+     [
+      "(all)",
+      0.6,
+      0.4,
+      null
+     ]
+    ]
+   },
+   {
+    "name": "Age mean by clade",
+    "spec": {
+     "rows": "clade_id",
+     "values": "Age",
+     "fun": "mean"
+    },
+    "columns": [
+     "clade_id",
+     "mean"
+    ],
+    "rows": [
+     [
+      "outer",
+      45
+     ],
+     [
+      "inner",
+      55
+     ],
+     [
+      "other",
+      null
+     ],
+     [
+      "(all)",
+      45
+     ]
+    ]
+   },
+   {
+    "name": "Tips count once without a clade field",
+    "spec": {
+     "rows": "Pop",
+     "fun": "count"
+    },
+    "columns": [
+     "Pop",
+     "count"
+    ],
+    "rows": [
+     [
+      "P1",
+      4
+     ],
+     [
+      "P2",
+      2
+     ],
+     [
+      "(missing)",
+      1
+     ],
+     [
+      "(all)",
+      7
+     ]
+    ]
+   },
+   {
+    "name": "Filter and sort",
+    "spec": {
+     "rows": "clade_id",
+     "values": "Age",
+     "fun": "max",
+     "filter": [
+      {
+       "field": "Sex",
+       "op": "eq",
+       "value": "F"
+      }
+     ],
+     "sort": {
+      "by": "max",
+      "desc": true
+     }
+    },
+    "columns": [
+     "clade_id",
+     "max"
+    ],
+    "rows": [
+     [
+      "outer",
+      60
+     ],
+     [
+      "inner",
+      60
+     ],
+     [
+      "(all)",
+      60
+     ]
+    ]
+   },
+   {
+    "name": "Group",
+    "spec": {
+     "rows": "clade_id",
+     "group": "Pop",
+     "fun": "count"
+    },
+    "columns": [
+     "Pop",
+     "clade_id",
+     "count"
+    ],
+    "rows": [
+     [
+      "P1",
+      "outer",
+      2
+     ],
+     [
+      "P1",
+      "other",
+      2
+     ],
+     [
+      "P2",
+      "outer",
+      2
+     ],
+     [
+      "P2",
+      "inner",
+      1
+     ],
+     [
+      "(missing)",
+      "outer",
+      1
+     ],
+     [
+      "(missing)",
+      "inner",
+      1
+     ],
+     [
+      "(all)",
+      "(all)",
+      7
+     ]
+    ]
+   },
+   {
+    "name": "Numeric filter",
+    "spec": {
+     "rows": "clade_id",
+     "fun": "count",
+     "filter": [
+      {
+       "field": "Age",
+       "op": "gt",
+       "value": "35"
+      }
+     ]
+    },
+    "columns": [
+     "clade_id",
+     "count"
+    ],
+    "rows": [
+     [
+      "outer",
+      3
+     ],
+     [
+      "inner",
+      2
+     ],
+     [
+      "(all)",
+      3
+     ]
+    ]
+   },
+   {
+    "name": "Non-numeric text",
+    "spec": {
+     "rows": "clade_id",
+     "values": "Text",
+     "fun": "n"
+    },
+    "columns": [
+     "clade_id",
+     "n"
+    ],
+    "rows": [
+     [
+      "outer",
+      3
+     ],
+     [
+      "inner",
+      1
+     ],
+     [
+      "other",
+      0
+     ],
+     [
+      "(all)",
+      3
+     ]
+    ]
+   }
+  ]
+ },
+ "force": [
+  {
+   "name": "groups with one MRCA are merged",
+   "tree": "(((a:1,b:1):1,(c:1,(d:1,e:1):1):1):1,((f:1,g:1):1,h:2):1);",
+   "map": [
+    [
+     "a",
+     "A"
+    ],
+    [
+     "c",
+     "A"
+    ],
+    [
+     "b",
+     "B"
+    ],
+    [
+     "e",
+     "B"
+    ]
+   ],
+   "strictConflicts": [
+    "sameMrca"
+   ],
+   "ok": true,
+   "clades": [
+    {
+     "id": "A_merged",
+     "tips": [
+      "a",
+      "b",
+      "c",
+      "d",
+      "e"
+     ],
+     "source": 4,
+     "matched": 4,
+     "extra": 1
+    }
+   ],
+   "merges": [
+    {
+     "id": "A_merged",
+     "from": [
+      "A",
+      "B"
+     ]
+    }
+   ],
+   "renames": [],
+   "conflicts": []
+  },
+  {
+   "name": "a taken ID gets another ID",
+   "tree": "(((a:1,b:1):1,(c:1,(d:1,e:1):1):1):1,((f:1,g:1):1,h:2):1);",
+   "existing": [
+    {
+     "id": "C1",
+     "tips": [
+      "f",
+      "g"
+     ]
+    }
+   ],
+   "map": [
+    [
+     "a",
+     "C1"
+    ],
+    [
+     "b",
+     "C1"
+    ]
+   ],
+   "strictConflicts": [
+    "idInUse"
+   ],
+   "ok": true,
+   "clades": [
+    {
+     "id": "Clade_1",
+     "tips": [
+      "a",
+      "b"
+     ],
+     "source": 2,
+     "matched": 2,
+     "extra": 0
+    }
+   ],
+   "merges": [],
+   "renames": [
+    {
+     "from": "C1",
+     "to": "Clade_1"
+    }
+   ],
+   "conflicts": []
+  },
+  {
+   "name": "a node collapsed under another ID keeps it",
+   "tree": "(((a:1,b:1):1,(c:1,(d:1,e:1):1):1):1,((f:1,g:1):1,h:2):1);",
+   "existing": [
+    {
+     "id": "Old",
+     "tips": [
+      "a",
+      "b"
+     ]
+    }
+   ],
+   "map": [
+    [
+     "a",
+     "New"
+    ],
+    [
+     "b",
+     "New"
+    ]
+   ],
+   "strictConflicts": [
+    "nodeHasOtherId"
+   ],
+   "ok": true,
+   "clades": [
+    {
+     "id": "Old",
+     "tips": [
+      "a",
+      "b"
+     ],
+     "source": 2,
+     "matched": 2,
+     "extra": 0
+    }
+   ],
+   "merges": [],
+   "renames": [
+    {
+     "from": "New",
+     "to": "Old"
+    }
+   ],
+   "conflicts": [],
+   "reused": [
+    "Old"
+   ]
+  },
+  {
+   "name": "errors of the table are not forced",
+   "tree": "(((a:1,b:1):1,(c:1,(d:1,e:1):1):1):1,((f:1,g:1):1,h:2):1);",
+   "map": [
+    [
+     "a",
+     "C1"
+    ],
+    [
+     "b",
+     "C1"
+    ],
+    [
+     "a",
+     "C2"
+    ],
+    [
+     "c",
+     "C2"
+    ]
+   ],
+   "strictConflicts": [
+    "tipMultipleClades"
+   ],
+   "ok": false,
+   "clades": [
+    {
+     "id": "C1",
+     "tips": [
+      "a",
+      "b"
+     ],
+     "source": 2,
+     "matched": 2,
+     "extra": 0
+    }
+   ],
+   "merges": [],
+   "renames": [],
+   "conflicts": [
+    "tipMultipleClades"
+   ]
+  }
+ ]
+}

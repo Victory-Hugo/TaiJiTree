@@ -1,0 +1,118 @@
+taijitree bundles the following third-party material. Software code is
+covered by the package license (MIT + file LICENSE). Scientific example
+trees and metadata have separate licenses documented in extdata/DATA_SOURCES.md.
+
+1. Noto Sans Regular, Version 2.015 (glyph subset)
+   Copyright 2022 The Noto Project Authors
+   (https://github.com/notofonts/latin-greek-cyrillic)
+   License: SIL Open Font License, Version 1.1. The full license text is
+   installed as htmlwidgets/lib/taijitree-webgl/NotoSans-OFL.txt.
+   No Reserved Font Name is declared. "Noto" is a trademark of Google LLC.
+   Source: release NotoSans-v2.015 of the repository above. Modifications:
+   glyph subset; hinting and the GDEF, GPOS, GSUB, name and post tables
+   removed. The font is never read from, or downloaded to, the user's
+   system; PDF files embed only the glyphs they use.
+
+2. Adobe Core 14 font metrics (advance widths of the Symbol, Times and Courier fonts)
+   Copyright 1985, 1987, 1989, 1990, 1997 Adobe Systems Incorporated.
+   All Rights Reserved.
+   Only numeric widths taken from Symbol.afm, Times-Roman.afm, Times-Bold.afm,
+   Times-Italic.afm, Times-BoldItalic.afm and Courier.afm are used; the AFM
+   files themselves are not distributed. Terms of the AFM files: "This file and the 14 PostScript(R)
+   AFM files it accompanies may be used, copied, and distributed for any
+   purpose and without charge, with or without modification, provided that all
+   copyright notices are retained; that the AFM files are not distributed
+   without this file; that all modifications to this file or any of the AFM
+   files are prominently noted in the modified file(s); and that this
+   paragraph is not modified. Adobe Systems has no responsibility or
+   obligation to support the use of the AFM files."
+
+3. Adobe-GB1 character coverage (Unicode ranges from the CMap UniGB-UCS2-H,
+   Adobe CMap Resources 12.006)
+   Copyright 1990-2019 Adobe. All rights reserved.
+   Redistribution and use in source and binary forms, with or without
+   modification, are permitted provided that the following conditions are met:
+   Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer. Redistributions in binary
+   form must reproduce the above copyright notice, this list of conditions and
+   the following disclaimer in the documentation and/or other materials
+   provided with the distribution. Neither the name of Adobe nor the names of
+   its contributors may be used to endorse or promote products derived from
+   this software without specific prior written permission.
+   THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+   AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+   IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+   ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE
+   LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+   CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+   SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+   INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+   CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+   ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+   POSSIBILITY OF SUCH DAMAGE.
+
+PDF files written by TaiJiTree Studio refer to the standard fonts Symbol,
+Times, Courier and STSong-Light (Adobe-GB1) by name only. No font file of any
+of them is distributed.
+
+4. ColorBrewer "Set2" color scheme (the eight hex colors of the named palette
+   "Set2" in R/palettes.R and in the Studio script)
+   Copyright (c) 2002 Cynthia Brewer, Mark Harrower, and The Pennsylvania
+   State University.
+   Licensed under the Apache License, Version 2.0
+   (https://www.apache.org/licenses/LICENSE-2.0). The colors are used
+   unmodified.
+
+5. MetBrewer palettes (all 56 palettes, "metbrewer" set in R/palettes.R and in
+   the Studio script)
+   MetBrewer 0.2.0, Blake Robert Mills (https://github.com/BlakeRMills/MetBrewer).
+   Released under CC0 1.0 Universal (public domain dedication). Palette names,
+   color order and hex values are used unmodified. MetBrewer is not a
+   dependency of TaiJiTree.
+
+6. lisa palettes (all 128 palettes, "lisa" set in R/palettes.R and in the
+   Studio script)
+   lisa 0.1.2, Copyright (c) 2019 Tyler Littlefield
+   (https://github.com/tyluRp/lisa). Licensed under the MIT License. Palette
+   names, color order and hex values are used unmodified. lisa is not a
+   dependency of TaiJiTree.
+
+7. Natural Earth 1:110m Cultural Vectors, Admin 0 - Countries
+   (inst/extdata/naturalearth_countries110.json; also embedded in the
+   TaiJiTree Studio script). Made with Natural Earth, free vector and raster
+   map data @ naturalearthdata.com; public domain. Taken from the
+   rnaturalearthdata R package 1.0.0 (CC0); coordinates rounded to 0.01
+   degree, attributes reduced to name, ISO code, continent and subregion;
+   the separate Taiwan feature is removed (Taiwan is drawn as part of China,
+   item 9).
+
+8. geotiff.js and its decoders (the GeoTIFF reader of TaiJiTree Studio, bundled
+   into htmlwidgets/lib/taijitree-webgl/taijitree-webgl.js as the geographic
+   worker; used only when a GeoTIFF is opened)
+   geotiff 3.0.5, Copyright (c) 2015 EOX IT Services GmbH
+   (https://github.com/geotiffjs/geotiff.js), MIT License; pako 2.2.0
+   (MIT AND Zlib); lerc 3.0.0, Copyright 2015-2021 Esri, Apache License 2.0;
+   zstddec 0.2.0 (MIT AND BSD-3-Clause); @petamoriken/float16 3.9.3 (MIT);
+   xml-utils 1.10.2 (CC0 1.0). The license texts are installed as
+   htmlwidgets/lib/taijitree-webgl/THIRD-PARTY-LICENSES.txt. The code is used
+   unmodified. The shapefile reader of studio is written for TaiJiTree. The
+   'terra' R package (GDAL) is a suggested dependency, not part of TaiJiTree.
+
+9. China administrative map (inst/extdata/china_admin.json; also embedded
+   in the TaiJiTree Studio script): national outline, the 34 provincial-level divisions, the
+   ten-dash line and the undetermined boundary, from the CN-A-2 China
+   administrative map package (shp, reviewed 2026) compiled by Youtu GIS
+   (有途GIS), CGCS2000 longitude and latitude. Redistributed with the
+   permission of the data provider. Simplified (Douglas-Peucker, 0.02 degree)
+   and rounded to 0.001 degree by webgl/tools/gen-china-map.R; attributes
+   reduced to name and division code. On the offline base map it replaces the
+   Natural Earth outline of China.
+
+10. tidyplots (the "friendly", "seaside", "apple" and other discrete, continuous
+    and diverging palettes in R/palettes.R and in the Studio script; the
+    default parameters of the box plot and violin layers)
+    tidyplots 0.4.0, Copyright (c) 2024 Jan Broder Engler
+    (https://github.com/jbengler/tidyplots). Licensed under the MIT License.
+    Palette names, color order and hex values are used unmodified, long
+    palettes are sampled uniformly at 17 anchors. tidyplots is not a
+    dependency of TaiJiTree.

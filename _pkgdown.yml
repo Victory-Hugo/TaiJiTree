@@ -1,0 +1,143 @@
+destination: site
+
+template:
+  bootstrap: 5
+  light-switch: true
+  bslib:
+    primary: "#1f6f5c"
+    base_font: "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif"
+    heading_font: "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif"
+    code_font: "ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace"
+  includes:
+    in_header: |
+      <meta name="theme-color" content="#1f6f5c">
+
+home:
+  title: TaiJiTree
+  description: >
+    A grammar for phylogenetic tree figures on ggplot2, with a WebGL2
+    interactive editor for large trees.
+  sidebar:
+    structure: [links, license, authors, dev]
+
+navbar:
+  structure:
+    left: [reference, news]
+    right: [search, github, lightswitch]
+
+reference:
+  - title: Create and draw a tree
+    desc: Build the object from a tree and draw it in a layout.
+    contents:
+      - taijitree
+      - add_tree
+      - add_rectangular_tree
+      - add_dendrogram_tree
+      - add_slanted_tree
+      - add_ellipse_tree
+      - add_roundrect_tree
+      - add_circular_tree
+      - add_fan_tree
+      - add_radial_tree
+      - add_inward_circular_tree
+      - add_equal_angle_tree
+      - add_ape_tree
+      - add_daylight_tree
+      - summary.taijitree
+  - title: Read and write trees
+    contents:
+      - taijiread_tree
+      - taijiwrite_tree
+  - title: Tip and node annotation
+    contents:
+      - add_tip_labels
+      - add_tip_points
+      - add_tip_point_lines
+      - add_node_labels
+      - add_node_points
+      - add_branch_lengths
+      - add_annotation_text
+      - add_node_pie
+      - add_node_range
+      - add_root_edge
+      - add_root_point
+  - title: Clades and links
+    contents:
+      - add_highlight
+      - add_balance_highlight
+      - add_clade_label
+      - add_link
+  - title: Scales
+    contents:
+      - add_scale_bar
+      - add_scale_grid
+  - title: Outer tracks and data
+    contents:
+      - add_extra_data
+      - add_extra_heatmap
+      - add_extra_tile
+      - add_extra_absolute_bar
+      - add_extra_relative_bar
+      - add_extra_point
+      - add_extra_boxplot
+      - add_extra_violin
+      - add_extra_ridge
+      - add_extra_tip_connect_line
+      - all_rows
+      - filter_rows
+  - title: Appearance
+    contents:
+      - adjust_branch_line
+      - adjust_branch_curvature
+      - adjust_clade_color
+      - adjust_tip_label_color
+      - adjust_font
+      - adjust_tree_theme
+      - adjust_tree_rotation
+      - adjust_size
+      - adjust_legend_title
+      - adjust_legend_position
+      - adjust_legend_style
+      - adjust_legend_guide
+      - taijitree_palettes
+  - title: Tree editing
+    contents:
+      - adjust_reroot
+      - adjust_rotate
+      - adjust_prune
+      - remove_clade
+      - remove_tip
+      - remove_tip_except
+      - adjust_rename_label
+  - title: Collapsed clades
+    desc: >
+      Collapse clades from tables of tips, across trees with partly other tips, and
+      summarize their attributes.
+    contents:
+      - adjust_collapse
+      - match_clade_map
+      - read_clade_map
+      - clade_map
+      - write_clade_map
+      - clade_info
+      - adjust_clade
+      - clade_summary
+      - clade_pivot
+  - title: Figures of linked panels
+    contents:
+      - taijifigure
+      - add_tree_panel
+      - add_panel_links
+      - add_map_panel
+      - add_map_layer
+      - add_map_vector_layer
+      - add_map_raster_layer
+      - set_panel_layout
+  - title: Output
+    contents:
+      - save_plot
+      - show_interactive
+  - title: TaiJiTree Studio
+    contents:
+      - show_webgl
+      - apply_webgl_config

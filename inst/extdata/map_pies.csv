@@ -1,0 +1,262 @@
+sample_id,site_id,longitude,latitude,haplogroup
+S001,Beijing,116.4,39.9,D
+S002,Beijing,116.4,39.9,C
+S003,Beijing,116.4,39.9,C
+S004,Beijing,116.4,39.9,E
+S005,Beijing,116.4,39.9,E
+S006,Beijing,116.4,39.9,C
+S007,Beijing,116.4,39.9,E
+S008,Beijing,116.4,39.9,A
+S009,Beijing,116.4,39.9,E
+S010,Beijing,116.4,39.9,C
+S011,Beijing,116.4,39.9,C
+S012,Chengdu,104.07,30.67,D
+S013,Chengdu,104.07,30.67,E
+S014,Chengdu,104.07,30.67,C
+S015,Chengdu,104.07,30.67,D
+S016,Chengdu,104.07,30.67,C
+S017,Chengdu,104.07,30.67,D
+S018,Chengdu,104.07,30.67,D
+S019,Chengdu,104.07,30.67,C
+S020,Chengdu,104.07,30.67,E
+S021,Chengdu,104.07,30.67,E
+S022,Chengdu,104.07,30.67,D
+S023,Chengdu,104.07,30.67,E
+S024,Chengdu,104.07,30.67,D
+S025,Chengdu,104.07,30.67,D
+S026,Chengdu,104.07,30.67,D
+S027,Chengdu,104.07,30.67,D
+S028,Kunming,102.71,25.04,C
+S029,Kunming,102.71,25.04,D
+S030,Kunming,102.71,25.04,D
+S031,Kunming,102.71,25.04,C
+S032,Kunming,102.71,25.04,E
+S033,Lhasa,91.11,29.65,B
+S034,Lhasa,91.11,29.65,E
+S035,Lhasa,91.11,29.65,C
+S036,Lhasa,91.11,29.65,C
+S037,Lhasa,91.11,29.65,C
+S038,Lhasa,91.11,29.65,E
+S039,Lhasa,91.11,29.65,D
+S040,Lhasa,91.11,29.65,D
+S041,Lhasa,91.11,29.65,D
+S042,Urumqi,87.62,43.83,D
+S043,Urumqi,87.62,43.83,D
+S044,Urumqi,87.62,43.83,D
+S045,Urumqi,87.62,43.83,D
+S046,Urumqi,87.62,43.83,E
+S047,Urumqi,87.62,43.83,E
+S048,Urumqi,87.62,43.83,D
+S049,Urumqi,87.62,43.83,D
+S050,Urumqi,87.62,43.83,D
+S051,Tokyo,139.69,35.69,A
+S052,Tokyo,139.69,35.69,E
+S053,Tokyo,139.69,35.69,D
+S054,Tokyo,139.69,35.69,C
+S055,Tokyo,139.69,35.69,D
+S056,Tokyo,139.69,35.69,E
+S057,Tokyo,139.69,35.69,D
+S058,Tokyo,139.69,35.69,C
+S059,Tokyo,139.69,35.69,E
+S060,Tokyo,139.69,35.69,D
+S061,Tokyo,139.69,35.69,B
+S062,Tokyo,139.69,35.69,A
+S063,Tokyo,139.69,35.69,C
+S064,Tokyo,139.69,35.69,E
+S065,Tokyo,139.69,35.69,C
+S066,Tokyo,139.69,35.69,E
+S067,Seoul,126.98,37.57,D
+S068,Hanoi,105.85,21.03,D
+S069,Hanoi,105.85,21.03,A
+S070,Hanoi,105.85,21.03,C
+S071,Hanoi,105.85,21.03,C
+S072,Hanoi,105.85,21.03,B
+S073,Hanoi,105.85,21.03,E
+S074,Hanoi,105.85,21.03,D
+S075,Hanoi,105.85,21.03,C
+S076,Hanoi,105.85,21.03,E
+S077,Hanoi,105.85,21.03,D
+S078,Hanoi,105.85,21.03,E
+S079,Hanoi,105.85,21.03,B
+S080,Hanoi,105.85,21.03,C
+S081,Hanoi,105.85,21.03,C
+S082,Hanoi,105.85,21.03,E
+S083,Hanoi,105.85,21.03,E
+S084,Hanoi,105.85,21.03,E
+S085,Hanoi,105.85,21.03,B
+S086,Jakarta,106.85,-6.21,E
+S087,Jakarta,106.85,-6.21,E
+S088,Jakarta,106.85,-6.21,B
+S089,Jakarta,106.85,-6.21,D
+S090,Jakarta,106.85,-6.21,E
+S091,Jakarta,106.85,-6.21,E
+S092,Jakarta,106.85,-6.21,E
+S093,Jakarta,106.85,-6.21,C
+S094,Jakarta,106.85,-6.21,E
+S095,Jakarta,106.85,-6.21,E
+S096,Jakarta,106.85,-6.21,D
+S097,Jakarta,106.85,-6.21,D
+S098,Jakarta,106.85,-6.21,D
+S099,Jakarta,106.85,-6.21,D
+S100,Jakarta,106.85,-6.21,C
+S101,Jakarta,106.85,-6.21,C
+S102,Jakarta,106.85,-6.21,D
+S103,Jakarta,106.85,-6.21,B
+S104,Jakarta,106.85,-6.21,C
+S105,Jakarta,106.85,-6.21,E
+S106,Jakarta,106.85,-6.21,C
+S107,Jakarta,106.85,-6.21,C
+S108,Delhi,77.21,28.61,E
+S109,Delhi,77.21,28.61,E
+S110,Delhi,77.21,28.61,C
+S111,Delhi,77.21,28.61,D
+S112,Delhi,77.21,28.61,C
+S113,Delhi,77.21,28.61,D
+S114,Delhi,77.21,28.61,E
+S115,Delhi,77.21,28.61,E
+S116,Delhi,77.21,28.61,E
+S117,Delhi,77.21,28.61,C
+S118,Tehran,51.39,35.69,B
+S119,Tehran,51.39,35.69,C
+S120,Tehran,51.39,35.69,E
+S121,Tehran,51.39,35.69,E
+S122,Tehran,51.39,35.69,D
+S123,Tehran,51.39,35.69,D
+S124,Tehran,51.39,35.69,D
+S125,Tehran,51.39,35.69,D
+S126,Tehran,51.39,35.69,D
+S127,Tehran,51.39,35.69,E
+S128,Tehran,51.39,35.69,E
+S129,Tehran,51.39,35.69,C
+S130,Tehran,51.39,35.69,C
+S131,Tehran,51.39,35.69,B
+S132,Tehran,51.39,35.69,E
+S133,Tehran,51.39,35.69,C
+S134,Istanbul,28.98,41.01,D
+S135,Istanbul,28.98,41.01,C
+S136,Moscow,37.62,55.76,B
+S137,Moscow,37.62,55.76,C
+S138,Moscow,37.62,55.76,B
+S139,Moscow,37.62,55.76,C
+S140,Moscow,37.62,55.76,D
+S141,Moscow,37.62,55.76,E
+S142,Moscow,37.62,55.76,E
+S143,Moscow,37.62,55.76,C
+S144,Moscow,37.62,55.76,E
+S145,Moscow,37.62,55.76,D
+S146,Berlin,13.4,52.52,B
+S147,Berlin,13.4,52.52,C
+S148,Berlin,13.4,52.52,D
+S149,Berlin,13.4,52.52,D
+S150,Berlin,13.4,52.52,D
+S151,Berlin,13.4,52.52,D
+S152,Berlin,13.4,52.52,B
+S153,Berlin,13.4,52.52,C
+S154,Berlin,13.4,52.52,B
+S155,Berlin,13.4,52.52,D
+S156,Berlin,13.4,52.52,C
+S157,Berlin,13.4,52.52,C
+S158,Berlin,13.4,52.52,D
+S159,Madrid,-3.7,40.42,B
+S160,Madrid,-3.7,40.42,B
+S161,Madrid,-3.7,40.42,A
+S162,Madrid,-3.7,40.42,C
+S163,Cairo,31.24,30.04,C
+S164,Cairo,31.24,30.04,E
+S165,Cairo,31.24,30.04,C
+S166,Cairo,31.24,30.04,D
+S167,Cairo,31.24,30.04,D
+S168,Cairo,31.24,30.04,B
+S169,Cairo,31.24,30.04,C
+S170,Cairo,31.24,30.04,C
+S171,Cairo,31.24,30.04,B
+S172,Cairo,31.24,30.04,E
+S173,Cairo,31.24,30.04,B
+S174,Cairo,31.24,30.04,B
+S175,Cairo,31.24,30.04,D
+S176,Cairo,31.24,30.04,D
+S177,Cairo,31.24,30.04,D
+S178,Cairo,31.24,30.04,C
+S179,Cairo,31.24,30.04,C
+S180,Lagos,3.38,6.52,C
+S181,Lagos,3.38,6.52,E
+S182,Lagos,3.38,6.52,E
+S183,Lagos,3.38,6.52,C
+S184,Lagos,3.38,6.52,C
+S185,Lagos,3.38,6.52,B
+S186,Nairobi,36.82,-1.29,C
+S187,Nairobi,36.82,-1.29,C
+S188,Nairobi,36.82,-1.29,C
+S189,Nairobi,36.82,-1.29,C
+S190,Nairobi,36.82,-1.29,C
+S191,Nairobi,36.82,-1.29,B
+S192,Nairobi,36.82,-1.29,D
+S193,Nairobi,36.82,-1.29,D
+S194,Nairobi,36.82,-1.29,C
+S195,Nairobi,36.82,-1.29,A
+S196,Nairobi,36.82,-1.29,C
+S197,Nairobi,36.82,-1.29,D
+S198,Cape Town,18.42,-33.92,C
+S199,Cape Town,18.42,-33.92,D
+S200,Cape Town,18.42,-33.92,D
+S201,Cape Town,18.42,-33.92,C
+S202,Cape Town,18.42,-33.92,C
+S203,Cape Town,18.42,-33.92,C
+S204,Cape Town,18.42,-33.92,B
+S205,Cape Town,18.42,-33.92,C
+S206,Cape Town,18.42,-33.92,D
+S207,Cape Town,18.42,-33.92,E
+S208,Cape Town,18.42,-33.92,C
+S209,Cape Town,18.42,-33.92,E
+S210,Cape Town,18.42,-33.92,E
+S211,Sydney,151.21,-33.87,E
+S212,Sydney,151.21,-33.87,E
+S213,Sydney,151.21,-33.87,D
+S214,Sydney,151.21,-33.87,D
+S215,Sydney,151.21,-33.87,C
+S216,Sydney,151.21,-33.87,C
+S217,Sydney,151.21,-33.87,D
+S218,Anchorage,-149.9,61.22,B
+S219,Anchorage,-149.9,61.22,A
+S220,Anchorage,-149.9,61.22,A
+S221,Anchorage,-149.9,61.22,B
+S222,Anchorage,-149.9,61.22,B
+S223,Anchorage,-149.9,61.22,D
+S224,Anchorage,-149.9,61.22,B
+S225,Anchorage,-149.9,61.22,B
+S226,Anchorage,-149.9,61.22,B
+S227,Anchorage,-149.9,61.22,B
+S228,Anchorage,-149.9,61.22,C
+S229,Anchorage,-149.9,61.22,C
+S230,Anchorage,-149.9,61.22,C
+S231,Anchorage,-149.9,61.22,C
+S232,Anchorage,-149.9,61.22,A
+S233,Anchorage,-149.9,61.22,C
+S234,Anchorage,-149.9,61.22,B
+S235,Mexico City,-99.13,19.43,A
+S236,Mexico City,-99.13,19.43,C
+S237,Mexico City,-99.13,19.43,B
+S238,Mexico City,-99.13,19.43,B
+S239,Mexico City,-99.13,19.43,B
+S240,Mexico City,-99.13,19.43,C
+S241,Mexico City,-99.13,19.43,A
+S242,Mexico City,-99.13,19.43,B
+S243,Mexico City,-99.13,19.43,A
+S244,Mexico City,-99.13,19.43,C
+S245,Mexico City,-99.13,19.43,B
+S246,Mexico City,-99.13,19.43,C
+S247,Mexico City,-99.13,19.43,A
+S248,Mexico City,-99.13,19.43,B
+S249,Mexico City,-99.13,19.43,A
+S250,Mexico City,-99.13,19.43,B
+S251,Mexico City,-99.13,19.43,B
+S252,Mexico City,-99.13,19.43,C
+S253,Mexico City,-99.13,19.43,B
+S254,Lima,-77.04,-12.05,B
+S255,Lima,-77.04,-12.05,E
+S256,Lima,-77.04,-12.05,B
+S257,Lima,-77.04,-12.05,C
+S258,Lima,-77.04,-12.05,C
+S259,Sao Paulo,-46.63,-23.55,B
+S260,Sao Paulo,-46.63,-23.55,D
+S261,Sao Paulo,-46.63,-23.55,C

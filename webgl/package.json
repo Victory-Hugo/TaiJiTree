@@ -1,0 +1,15 @@
+{
+  "name": "taijitree-webgl",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "test": "node --test test/*.test.mjs",
+    "bench": "node bench/run.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "geotiff": "^3.0.5",
+    "playwright-core": "^1.50.0"
+  }
+}

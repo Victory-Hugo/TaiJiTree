@@ -1,0 +1,14 @@
+{
+  "tree": "beast.nwk",
+  "cases": [
+    { "annotation": "height_95%_HPD", "options": {}, "expected": { "6": "[1800.10, 2100.90]", "7": "[1000.12, 1500.68]" } },
+    { "annotation": "height_95%_HPD", "options": { "digits": 1, "left": "(", "right": ")" }, "expected": { "6": "(1800.1, 2100.9)", "7": "(1000.1, 1500.7)" } },
+    { "annotation": "height_95%_HPD", "options": { "left": "", "right": "", "sep": " - " }, "expected": { "6": "1800.10 - 2100.90", "7": "1000.12 - 1500.68" } },
+    { "annotation": "posterior", "options": {}, "expected": { "6": "1.00", "7": "0.99" } },
+    { "annotation": "height", "options": { "digits": 3 }, "expected": { "6": "2000.500", "7": "1234.568", "8": "500.500" } },
+    { "annotation": "height", "options": { "digits": 0 }, "expected": { "6": "2000", "7": "1235", "8": "500" } },
+    { "annotation": "rate", "options": { "digits": 4 }, "expected": { "1": "0.5000", "2": "-0.0015" } },
+    { "annotation": "note", "options": {}, "expected": { "7": "x y" } },
+    { "annotation": "flag", "options": {}, "expected": { "7": "true" } }
+  ]
+}

@@ -1,0 +1,1 @@
+localStorage probe page for e2e tests.

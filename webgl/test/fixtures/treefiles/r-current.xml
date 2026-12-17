@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phyloxml xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.phyloxml.org http://www.phyloxml.org/1.10/phyloxml.xsd" xmlns="http://www.phyloxml.org">
+<phylogeny rooted="true">
+<clade><clade><name>95</name><branch_length>0.5</branch_length><clade><name>c</name><branch_length>1</branch_length></clade><clade><name>d</name><branch_length>1</branch_length></clade><clade><name>e</name><branch_length>0.75</branch_length></clade></clade><clade><name>95</name><branch_length>1.5</branch_length><clade><name>n1</name><branch_length>0.5</branch_length><clade><name>a</name><branch_length>1.5</branch_length></clade><clade><name>b</name><branch_length>2.25</branch_length></clade></clade><clade><branch_length>1</branch_length><clade><name>g</name><branch_length>1</branch_length></clade><clade><name>h</name><branch_length>0.3</branch_length></clade></clade></clade></clade>
+</phylogeny>
+</phyloxml>
