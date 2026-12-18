@@ -1,0 +1,501 @@
+.quarto-layout-row {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 1rem;
+  align-items: center;
+}
+
+.quarto-layout-cell {
+  flex: 1 1 0 !important;
+  min-width: 0;
+}
+
+.quarto-layout-cell img {
+  width: 100% !important;
+  max-width: 100%;
+  height: auto;
+}
+
+.code-copy-button {
+  display: none;
+}
+
+
+/* Palette ================================================================= */
+
+:root {
+  --tt-muted: #6e6e73;
+  --tt-faint: #86868b;
+  --tt-hairline: rgba(0, 0, 0, 0.08);
+  --tt-surface: #ffffff;
+  --tt-nav-bg: rgba(251, 251, 253, 0.78);
+  --tt-shadow: 0 1px 1px rgba(15, 23, 42, 0.03), 0 8px 24px -12px rgba(15, 23, 42, 0.12);
+  --tt-selection: rgba(0, 113, 227, 0.16);
+  --tt-hover: rgba(0, 0, 0, 0.04);
+  /* Ink-ice code palette. */
+  --tt-code-bg: #f3f6f9;
+  --tt-code-border: #e1e8ef;
+  --tt-code-text: #1c2b3a;
+  --tt-code-inline-bg: #edf2f7;
+  --tt-code-inline: #1f5f9e;
+  --tt-tok-function: #1f5f9e;
+  --tt-tok-keyword: #4c4fb0;
+  --tt-tok-string: #22777a;
+  --tt-tok-number: #2f6bb3;
+  --tt-tok-comment: #8b9aab;
+  --tt-tok-operator: #6a7d91;
+  --tt-tok-argument: #3d6a8c;
+}
+
+[data-bs-theme="dark"] {
+  --bs-body-bg: #000000;
+  --bs-body-bg-rgb: 0, 0, 0;
+  --bs-body-color: #f5f5f7;
+  --bs-body-color-rgb: 245, 245, 247;
+  --bs-primary: #2997ff;
+  --bs-primary-rgb: 41, 151, 255;
+  --bs-link-color: #2997ff;
+  --bs-link-color-rgb: 41, 151, 255;
+  --bs-link-hover-color: #5eb0ff;
+  --bs-link-hover-color-rgb: 94, 176, 255;
+  --bs-border-color: #2c2c2e;
+  --tt-muted: #a1a1a6;
+  --tt-faint: #86868b;
+  --tt-hairline: rgba(255, 255, 255, 0.1);
+  --tt-nav-bg: rgba(0, 0, 0, 0.7);
+  --tt-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 12px 32px -16px rgba(0, 0, 0, 0.9);
+  --tt-selection: rgba(41, 151, 255, 0.3);
+  --tt-hover: rgba(255, 255, 255, 0.06);
+  --tt-code-bg: #0e151e;
+  --tt-code-border: #1c2733;
+  --tt-code-text: #dce7f1;
+  --tt-code-inline-bg: #16202b;
+  --tt-code-inline: #8cc8ff;
+  --tt-tok-function: #7fc1ff;
+  --tt-tok-keyword: #b4abff;
+  --tt-tok-string: #8fd8cf;
+  --tt-tok-number: #9cc4ff;
+  --tt-tok-comment: #61758a;
+  --tt-tok-operator: #8ea3b8;
+  --tt-tok-argument: #a9cfe6;
+}
+
+
+/* Type ==================================================================== */
+
+::selection {
+  background: var(--tt-selection);
+}
+
+body {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  letter-spacing: -0.011em;
+}
+
+main p,
+main li {
+  text-wrap: pretty;
+}
+
+h1, h2, h3, h4 {
+  letter-spacing: -0.024em;
+  text-wrap: balance;
+}
+
+.page-header {
+  border-bottom: none;
+  margin-bottom: 1.5rem;
+  padding-bottom: 0;
+}
+
+.page-header h1 {
+  font-size: clamp(2.1rem, 4.2vw, 2.9rem);
+  font-weight: 700;
+  line-height: 1.07;
+}
+
+/* The logo is shown once, in the navigation bar; the home page keeps its large one. */
+.page-header img.logo {
+  display: none;
+}
+
+.template-home .page-header img.logo {
+  display: inline;
+}
+
+main h2 {
+  font-size: 1.75rem;
+  font-weight: 650;
+  line-height: 1.15;
+  margin-top: 3.4rem;
+  margin-bottom: 0.9rem;
+}
+
+main h3 {
+  font-size: 1.25rem;
+  line-height: 1.25;
+  margin-top: 2.4rem;
+  margin-bottom: 0.6rem;
+}
+
+.anchor {
+  color: var(--tt-faint);
+}
+
+a {
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+a:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+
+
+/* Navigation bar ========================================================== */
+
+.navbar.headroom--unpinned {
+  transform: none !important;
+}
+
+.navbar {
+  background-color: var(--tt-nav-bg) !important;
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  border-bottom: 1px solid var(--tt-hairline);
+  box-shadow: none;
+  padding-top: 0.55rem;
+  padding-bottom: 0.55rem;
+}
+
+.navbar .navbar-brand {
+  color: var(--bs-body-color) !important;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+.navbar .navbar-brand::before {
+  content: "";
+  display: inline-block;
+  width: 26px;
+  height: 26px;
+  margin-right: 0.55rem;
+  vertical-align: -7px;
+  background: url("logo.svg") center / contain no-repeat;
+}
+
+.navbar .nav-text,
+.navbar .version {
+  color: var(--tt-faint) !important;
+  font-size: 0.78rem;
+}
+
+.navbar .nav-link {
+  color: var(--bs-body-color) !important;
+  opacity: 0.82;
+  font-size: 0.92rem;
+  border-radius: 8px;
+  padding-left: 0.7rem !important;
+  padding-right: 0.7rem !important;
+  transition: opacity 0.15s ease, background-color 0.15s ease;
+}
+
+.navbar .nav-link:hover,
+.navbar .nav-item.active .nav-link,
+.navbar .nav-link.active {
+  opacity: 1;
+  background-color: var(--tt-hover);
+  text-decoration: none;
+}
+
+.navbar .dropdown-menu {
+  border: 1px solid var(--tt-hairline);
+  border-radius: 14px;
+  box-shadow: 0 16px 40px -20px rgba(0, 0, 0, 0.35);
+  padding: 0.45rem;
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+}
+
+.navbar .dropdown-item {
+  border-radius: 8px;
+  font-size: 0.9rem;
+}
+
+.navbar .dropdown-header {
+  color: var(--tt-faint);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.navbar .form-control {
+  border-radius: 999px;
+  border-color: var(--tt-hairline);
+  background-color: var(--tt-hover);
+  font-size: 0.88rem;
+}
+
+
+/* Code ==================================================================== */
+
+pre,
+div.sourceCode {
+  background-color: var(--tt-code-bg) !important;
+  color: var(--tt-code-text);
+  border: 1px solid var(--tt-code-border);
+  border-radius: 14px;
+}
+
+div.sourceCode {
+  margin: 1.5rem 0;
+}
+
+div.sourceCode pre,
+pre {
+  padding: 1.05rem 1.25rem;
+  margin: 0;
+}
+
+div.sourceCode pre {
+  border: none;
+  background: transparent !important;
+}
+
+main > div > pre,
+.section > pre {
+  margin: 1.5rem 0;
+}
+
+pre code {
+  font-size: 0.82rem;
+  line-height: 1.7;
+  color: var(--tt-code-text);
+}
+
+pre code > span:last-child:empty {
+  display: none;
+}
+
+code span.fu,
+code span.fu a { color: var(--tt-tok-function) !important; }
+code span.kw, code span.cf, code span.cn,
+code span.bu, code span.im { color: var(--tt-tok-keyword) !important; font-weight: 500; }
+code span.st, code span.ch, code span.ss,
+code span.vs, code span.sc { color: var(--tt-tok-string) !important; }
+code span.dv, code span.fl, code span.bn,
+code span.dc { color: var(--tt-tok-number) !important; }
+code span.co, code span.do, code span.an,
+code span.cv, code span.in { color: var(--tt-tok-comment) !important; font-style: italic; }
+code span.op, code span.ot { color: var(--tt-tok-operator) !important; }
+code span.at { color: var(--tt-tok-argument) !important; }
+code span.va, code span.ex { color: var(--tt-code-text) !important; }
+
+code a:any-link {
+  text-decoration: none;
+}
+
+code a:any-link:hover {
+  text-decoration: underline;
+  text-decoration-color: currentColor;
+}
+
+:not(pre) > code {
+  background-color: var(--tt-code-inline-bg) !important;
+  color: var(--tt-code-inline);
+  border-radius: 6px;
+  padding: 0.12em 0.4em;
+  font-size: 0.86em;
+}
+
+/* Copy button: quiet until the block is hovered. */
+.btn-copy-ex {
+  top: 0.55rem !important;
+  right: 0.55rem !important;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--tt-muted) !important;
+  background: var(--bs-body-bg) !important;
+  border: 1px solid var(--tt-code-border) !important;
+  border-radius: 8px !important;
+  box-shadow: none !important;
+  opacity: 0;
+  transition: opacity 0.15s ease, color 0.15s ease;
+}
+
+.hasCopyButton:hover .btn-copy-ex,
+.btn-copy-ex:focus {
+  visibility: visible;
+  opacity: 1;
+}
+
+.btn-copy-ex:hover {
+  color: var(--bs-primary) !important;
+}
+
+
+/* Figures ================================================================= */
+
+/* A card as wide as the code above it, the image centred inside. */
+main .cell-output-display:has(img),
+main .quarto-layout-panel {
+  background: var(--tt-surface);
+  border-radius: 18px;
+  box-shadow: var(--tt-shadow);
+  padding: 1.25rem;
+  margin-top: 2rem;
+  margin-bottom: 2.25rem;
+  text-align: center;
+}
+
+main .quarto-figure,
+main figure,
+main .quarto-figure p {
+  margin: 0;
+}
+
+main .cell-output-display img,
+main .quarto-figure img,
+main figure img {
+  display: block;
+  margin-left: auto;
+  margin-right: auto;
+  max-width: 100%;
+  height: auto;
+}
+
+main .quarto-layout-row {
+  justify-content: center;
+}
+
+/* Figures keep their true colours in dark mode. */
+[data-bs-theme="dark"] img.r-plt,
+[data-bs-theme="dark"] pre .r-plt.img img,
+[data-bs-theme="dark"] .cell-output-display img {
+  filter: none;
+  opacity: 1;
+}
+
+.template-home .page-header img.logo,
+main img[src$=".svg"] {
+  box-shadow: none;
+  border-radius: 0;
+  background: transparent;
+}
+
+figcaption,
+.figure-caption {
+  color: var(--tt-muted);
+  font-size: 0.88rem;
+  margin-top: 0.75rem;
+}
+
+
+/* Tables, notes and lists ================================================= */
+
+main table {
+  font-size: 0.92rem;
+}
+
+main table > :not(caption) > * > * {
+  border-bottom-color: var(--tt-hairline);
+}
+
+main thead th {
+  color: var(--tt-muted);
+  font-weight: 600;
+}
+
+blockquote,
+.callout,
+div.note {
+  border: 1px solid var(--tt-hairline);
+  border-left: 3px solid var(--bs-primary);
+  border-radius: 12px;
+  background: var(--tt-hover);
+  padding: 0.9rem 1.15rem;
+}
+
+blockquote p:last-child {
+  margin-bottom: 0;
+}
+
+hr {
+  border-color: var(--tt-hairline);
+  opacity: 1;
+}
+
+.ref-index h3 {
+  margin-top: 2.6rem;
+}
+
+.ref-index dt code,
+.ref-index td code {
+  font-weight: 500;
+}
+
+
+/* Sidebar and table of contents =========================================== */
+
+aside h2,
+#toc h2 {
+  color: var(--tt-faint);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  margin-top: 1.25rem;
+}
+
+#toc .nav-link {
+  color: var(--tt-muted);
+  font-size: 0.84rem;
+  border-radius: 8px;
+  padding: 0.3rem 0.65rem;
+  background: transparent !important;
+}
+
+#toc .nav-link:hover {
+  color: var(--bs-body-color);
+  background: var(--tt-hover) !important;
+  text-decoration: none;
+}
+
+#toc .nav-link.active {
+  color: var(--bs-primary);
+  font-weight: 600;
+  background: transparent !important;
+}
+
+footer {
+  color: var(--tt-faint) !important;
+  border-top: 1px solid var(--tt-hairline);
+  font-size: 0.82rem;
+}
+
+small.dont-index,
+.page-header .text-muted {
+  color: var(--tt-muted) !important;
+}
+
+
+/* The standalone tutorials' brand line is replaced by the navigation bar. */
+.tt-brand {
+  display: none;
+}
+
+main .quarto-layout-panel .cell-output-display:has(img) {
+  background: none;
+  box-shadow: none;
+  padding: 0;
+  margin: 0;
+}

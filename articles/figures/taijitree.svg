@@ -1,0 +1,382 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="_图层_1" data-name="图层 1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 283.27 278.75">
+  <defs>
+    <style>
+      .cls-1 {
+        stroke: #229aff;
+      }
+
+      .cls-1, .cls-2, .cls-3, .cls-4, .cls-5, .cls-6, .cls-7, .cls-8, .cls-9, .cls-10, .cls-11, .cls-12, .cls-13, .cls-14, .cls-15, .cls-16, .cls-17, .cls-18, .cls-19, .cls-20, .cls-21 {
+        stroke-linecap: round;
+      }
+
+      .cls-1, .cls-2, .cls-3, .cls-4, .cls-5, .cls-6, .cls-7, .cls-8, .cls-9, .cls-10, .cls-11, .cls-12, .cls-16, .cls-17, .cls-19, .cls-21 {
+        fill: none;
+      }
+
+      .cls-1, .cls-2, .cls-3, .cls-4, .cls-5, .cls-6, .cls-7, .cls-8, .cls-9, .cls-10, .cls-11, .cls-16, .cls-17, .cls-19, .cls-21 {
+        stroke-linejoin: round;
+      }
+
+      .cls-1, .cls-14 {
+        stroke-width: 3.54px;
+      }
+
+      .cls-2 {
+        stroke: url(#_未命名的渐变_9-4);
+      }
+
+      .cls-2, .cls-5, .cls-8, .cls-10, .cls-16 {
+        stroke-width: 5.72px;
+      }
+
+      .cls-22 {
+        fill: #ffe9d9;
+      }
+
+      .cls-3 {
+        stroke: url(#_未命名的渐变_14-4);
+      }
+
+      .cls-3, .cls-4, .cls-17, .cls-21 {
+        stroke-width: 4.08px;
+      }
+
+      .cls-23 {
+        fill: #2cd593;
+      }
+
+      .cls-24 {
+        fill: url(#_未命名的渐变_5);
+      }
+
+      .cls-25 {
+        fill: #fe8919;
+        stroke: #ffd95c;
+      }
+
+      .cls-25, .cls-26, .cls-27, .cls-28, .cls-29, .cls-30, .cls-31 {
+        stroke-width: 1.36px;
+      }
+
+      .cls-4 {
+        stroke: url(#_未命名的渐变_14);
+      }
+
+      .cls-5 {
+        stroke: url(#_未命名的渐变_9-5);
+      }
+
+      .cls-6 {
+        stroke: #ade4ff;
+        stroke-width: 2.45px;
+      }
+
+      .cls-32 {
+        fill: #ff7572;
+      }
+
+      .cls-33 {
+        fill: #f34d1b;
+      }
+
+      .cls-34 {
+        fill: #ff7621;
+      }
+
+      .cls-7 {
+        stroke: #29b9ff;
+      }
+
+      .cls-7, .cls-19 {
+        stroke-width: 3.27px;
+      }
+
+      .cls-8 {
+        stroke: url(#_未命名的渐变_9-2);
+      }
+
+      .cls-35 {
+        fill: #f56628;
+      }
+
+      .cls-9 {
+        stroke: #72cdfc;
+        stroke-width: 2.99px;
+      }
+
+      .cls-36 {
+        fill: #ffca43;
+      }
+
+      .cls-37 {
+        fill: #f9811d;
+      }
+
+      .cls-37, .cls-38, .cls-39, .cls-40 {
+        stroke: #ffdb90;
+      }
+
+      .cls-37, .cls-38, .cls-39, .cls-40, .cls-41 {
+        stroke-width: 1.09px;
+      }
+
+      .cls-42 {
+        fill: #fdb145;
+      }
+
+      .cls-10 {
+        stroke: url(#_未命名的渐变_9-3);
+      }
+
+      .cls-26 {
+        fill: #087acc;
+      }
+
+      .cls-26, .cls-28, .cls-29 {
+        stroke: #bcefff;
+      }
+
+      .cls-38 {
+        fill: #f35720;
+      }
+
+      .cls-43 {
+        fill: #fff2dc;
+      }
+
+      .cls-44 {
+        fill: url(#_未命名的渐变_3);
+      }
+
+      .cls-39 {
+        fill: #ffbc21;
+      }
+
+      .cls-45 {
+        fill: #ffd34b;
+      }
+
+      .cls-46 {
+        fill: #fff1bf;
+      }
+
+      .cls-11 {
+        stroke: #a0e0ff;
+        stroke-width: 2.72px;
+      }
+
+      .cls-12 {
+        isolation: isolate;
+        opacity: .24;
+        stroke: #2b9fe0;
+        stroke-width: 1.91px;
+      }
+
+      .cls-27 {
+        fill: #f65a23;
+        stroke: #fff5de;
+      }
+
+      .cls-28 {
+        fill: #16aa8e;
+      }
+
+      .cls-40 {
+        fill: #ff7a1e;
+      }
+
+      .cls-29 {
+        fill: #60c3f5;
+      }
+
+      .cls-13 {
+        stroke: #f9782b;
+      }
+
+      .cls-13, .cls-15, .cls-18, .cls-20 {
+        stroke-width: 5.44px;
+      }
+
+      .cls-14 {
+        stroke: #ffdfac;
+      }
+
+      .cls-15 {
+        stroke: #ffd27d;
+      }
+
+      .cls-47 {
+        fill: #ff7826;
+      }
+
+      .cls-16 {
+        stroke: url(#_未命名的渐变_9);
+      }
+
+      .cls-48 {
+        fill: url(#_未命名的渐变_10-2);
+      }
+
+      .cls-17 {
+        stroke: url(#_未命名的渐变_14-3);
+      }
+
+      .cls-18 {
+        stroke: #ffad24;
+      }
+
+      .cls-19 {
+        stroke: #34d3b2;
+      }
+
+      .cls-49 {
+        fill: url(#_未命名的渐变_4);
+      }
+
+      .cls-20 {
+        stroke: #ffd0bb;
+      }
+
+      .cls-41 {
+        fill: #fffdf2;
+        stroke: #ffbc63;
+      }
+
+      .cls-30 {
+        fill: #fffdf4;
+        stroke: #ffc540;
+      }
+
+      .cls-21 {
+        stroke: url(#_未命名的渐变_14-2);
+      }
+
+      .cls-31 {
+        fill: #a7d948;
+        stroke: #edf6a3;
+      }
+
+      .cls-50 {
+        fill: url(#_未命名的渐变_10);
+      }
+
+      .cls-51 {
+        fill: url(#_未命名的渐变_2);
+      }
+    </style>
+    <linearGradient id="_未命名的渐变_5" data-name="未命名的渐变 5" x1="-1.33" y1="840.83" x2="-1.15" y2="840.57" gradientTransform="translate(1409.41 861016.54) scale(1024 -1024)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#006bcb"/>
+      <stop offset=".46" stop-color="#077bc9"/>
+      <stop offset="1" stop-color="#22beb2"/>
+    </linearGradient>
+    <linearGradient id="_未命名的渐变_2" data-name="未命名的渐变 2" x1="-1.81" y1="840.81" x2="-1.63" y2="840.54" gradientTransform="translate(1329.86 859880.16) scale(662.91 -1022.65)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffcf3d"/>
+      <stop offset=".43" stop-color="#ffaa17"/>
+      <stop offset="1" stop-color="#ee481e"/>
+    </linearGradient>
+    <linearGradient id="_未命名的渐变_10" data-name="未命名的渐变 10" x1="133.61" y1="235.18" x2="174.76" y2="194.03" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fffdf1"/>
+      <stop offset="1" stop-color="#fff2d8"/>
+    </linearGradient>
+    <linearGradient id="_未命名的渐变_3" data-name="未命名的渐变 3" x1="-1.47" y1="840.91" x2="-1.2" y2="840.64" gradientTransform="translate(1015.01 760586.61) scale(673.25 -904.48)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#cbf1ff"/>
+      <stop offset="1" stop-color="#5dcbfa"/>
+    </linearGradient>
+    <linearGradient id="_未命名的渐变_4" data-name="未命名的渐变 4" x1="-1.48" y1="840.94" x2="-1.41" y2="840.67" gradientTransform="translate(992.17 618041.48) scale(610 -734.93)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#07529b"/>
+      <stop offset=".55" stop-color="#083e72"/>
+      <stop offset="1" stop-color="#006c6b"/>
+    </linearGradient>
+    <linearGradient id="_未命名的渐变_9" data-name="未命名的渐变 9" x1="-1.79" y1="841.22" x2="-1.59" y2="840.99" gradientTransform="translate(788.38 362617.23) scale(408 -431)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#86d7ff"/>
+      <stop offset=".45" stop-color="#47bcff"/>
+      <stop offset=".74" stop-color="#3de1bc"/>
+      <stop offset="1" stop-color="#ffc837"/>
+    </linearGradient>
+    <linearGradient id="_未命名的渐变_9-2" data-name="未命名的渐变 9" x1="-3.65" y1="855.45" x2="-3.45" y2="855.21" gradientTransform="translate(749.6 16320.79) scale(176 -19)" xlink:href="#_未命名的渐变_9"/>
+    <linearGradient id="_未命名的渐变_9-3" data-name="未命名的渐变 9" x1="-2.9" y1="848.21" x2="-2.7" y2="847.98" gradientTransform="translate(717.05 38260.88) scale(219 -45)" xlink:href="#_未命名的渐变_9"/>
+    <linearGradient id="_未命名的渐变_9-4" data-name="未命名的渐变 9" x1="-2.57" y1="850.14" x2="-2.37" y2="849.91" gradientTransform="translate(641.18 38379.88) scale(227 -45)" xlink:href="#_未命名的渐变_9"/>
+    <linearGradient id="_未命名的渐变_9-5" data-name="未命名的渐变 9" x1="-2.26" y1="859.46" x2="-2.06" y2="859.22" gradientTransform="translate(571.84 24224.4) scale(237 -28)" xlink:href="#_未命名的渐变_9"/>
+    <linearGradient id="_未命名的渐变_10-2" data-name="未命名的渐变 10" x1="-3.14" y1="842.8" x2="-2.86" y2="842.53" gradientTransform="translate(1184.94 166145.46) scale(320 -197)" xlink:href="#_未命名的渐变_10"/>
+    <linearGradient id="_未命名的渐变_14" data-name="未命名的渐变 14" x1="-4.66" y1="843.93" x2="-4.39" y2="843.66" gradientTransform="translate(1013.13 158000.12) scale(178 -187)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffca32"/>
+      <stop offset="1" stop-color="#f36c1d"/>
+    </linearGradient>
+    <linearGradient id="_未命名的渐变_14-2" data-name="未命名的渐变 14" x1="-18.88" y1="859.47" x2="-18.61" y2="859.2" gradientTransform="translate(896.59 31157.27) scale(37 -36)" xlink:href="#_未命名的渐变_14"/>
+    <linearGradient id="_未命名的渐变_14-3" data-name="未命名的渐变 14" x1="-22.07" y1="857.82" x2="-21.8" y2="857.55" gradientTransform="translate(969.79 31940.01) scale(34 -37)" xlink:href="#_未命名的渐变_14"/>
+    <linearGradient id="_未命名的渐变_14-4" data-name="未命名的渐变 14" x1="-10.79" y1="1573.72" x2="-10.51" y2="1573.45" gradientTransform="translate(867.51 1808.58) scale(63 -1)" xlink:href="#_未命名的渐变_14"/>
+  </defs>
+  <g id="taiji">
+    <circle class="cls-24" cx="139.37" cy="139.37" r="139.37"/>
+    <path id="yang" class="cls-51" d="M155.43,1.28c54.72,1.08,103.44,38.71,121.14,92.58,20.69,63.34-8.44,134.53-61.25,166.75-29.13,17.6-59.07,23.55-82.21,10.29-19.87-11.37-29.4-29.51-30.22-51.16-1.63-33.02,21.51-57.12,53.08-84.46,32.12-28.15,50.9-54.95,44.92-86.62-3.81-22.47-20.42-40.06-45.46-47.37Z"/>
+    <rect class="cls-50" x="136.07" y="191" width="36.22" height="47.21" rx="8.68" ry="8.68"/>
+    <path class="cls-44" d="M18.01,117.39c.78-16.57,12.16-25.81,12.68-41.02.52-16.3,3.11-25.81,17.08-32.6l95.24-26.9c23.55-7.06,36.75,4.62,44,29.88,4.66,25.54-12.16,51.08-35.71,74.71-24.59,24.72-45.29,45.37-52.02,70.64-6.21,22.28,2.07,46.46,20.45,68.46-42.96-17.93-83.07-50.8-98.6-89.93-8.02-19.83-10.61-36.95-3.11-53.25Z"/>
+    <path id="code-panel" class="cls-49" d="M40.83,47.09c4.68-3.55,10.14-5.74,15.87-7.38l84.01-23.77c20.81-6.01,37.71.27,44.47,21.59,9.62,31.97-8.84,61.76-32.51,84.99-21.85,21.31-41.87,42.08-50.98,63.67-4.16,10.11-5.98,18.04-3.38,28.42-14.56-11.75-34.59-23.5-50.46-32.25-11.18-6.29-18.73-13.39-18.73-30.33v-83.89c0-8.2,3.9-16.4,11.7-21.04Z"/>
+    <path class="cls-12" d="M44.64,52.27c7.08-4.36,15.24-5.44,24.5-7.62l88.74-21.51"/>
+    <g id="editor-chrome">
+      <circle class="cls-32" cx="57.17" cy="41.92" r="4.49"/>
+      <circle class="cls-45" cx="71.59" cy="38.38" r="4.63"/>
+      <circle class="cls-23" cx="86.02" cy="34.57" r="4.63"/>
+      <g>
+        <path class="cls-11" d="M41.38,64.24l-4.36,4.9,4.36,5.44"/>
+        <path class="cls-6" d="M40.83,103.17l-4.08,7.89M45.19,108.34l4.36,2.72-4.36,5.17"/>
+        <path class="cls-7" d="M49.54,64.79l37.84-7.89"/>
+        <path class="cls-19" d="M50.09,72.95l22.32-5.44"/>
+        <path class="cls-1" d="M40.29,82.21l22.32-5.17"/>
+        <path class="cls-9" d="M40.56,93.1l13.07-3.81"/>
+      </g>
+    </g>
+    <g id="phylogeny-code">
+      <path class="cls-16" d="M43.28,159.79v-35.12c0-3.09,1.81-4.63,5.44-4.63h16.88v-28.04c0-2.72,1.54-4.08,4.63-4.08h18.78v-19.06c0-2.36,1.45-3.54,4.36-3.54h19.33v-18.51c0-2.9,1.54-4.36,4.63-4.36h37.02"/>
+      <path class="cls-8" d="M112.7,65.88v5.17h47.91"/>
+      <path class="cls-10" d="M89.01,87.93v12.25h59.62"/>
+      <path class="cls-2" d="M65.6,120.32v12.25h61.79"/>
+      <path class="cls-5" d="M43.28,157.61v4.36c0,2.18,1.45,3.27,4.36,3.27h60.16"/>
+    </g>
+    <g id="phylogeny-tips">
+      <circle class="cls-26" cx="161.15" cy="42.74" r="9.8"/>
+      <circle class="cls-29" cx="167.14" cy="71.05" r="9.53"/>
+      <circle class="cls-28" cx="155.16" cy="100.18" r="9.26"/>
+      <circle class="cls-31" cx="125.34" cy="132.57" r="9.26"/>
+      <circle class="cls-25" cx="100.98" cy="165.23" r="8.98"/>
+    </g>
+    <g id="gui-interface">
+      <path class="cls-36" d="M200.89,83.84h53.35c5.81.36,8.8,3.72,8.98,10.07v10.34h-68.6l6.26-20.42Z"/>
+      <circle class="cls-47" cx="213.14" cy="93.91" r="5.17"/>
+      <circle class="cls-46" cx="228.39" cy="93.91" r="5.17"/>
+      <circle class="cls-35" cx="244.18" cy="93.91" r="5.17"/>
+      <rect class="cls-48" x="181.57" y="113.24" width="87.11" height="53.63" rx="13.34" ry="13.34"/>
+      <rect class="cls-43" x="190.28" y="119.77" width="68.05" height="18.78" rx="9.26" ry="9.26"/>
+      <rect class="cls-22" x="194.09" y="142.37" width="64.24" height="19.06" rx="9.26" ry="9.26"/>
+      <path class="cls-15" d="M198.44,129.03h50.9"/>
+      <path class="cls-18" d="M198.44,129.03h33.21"/>
+      <circle class="cls-30" cx="233.56" cy="129.03" r="7.89"/>
+      <path class="cls-20" d="M200.08,151.9h49.27"/>
+      <path class="cls-13" d="M200.08,151.9h16.06"/>
+      <circle class="cls-27" cx="218.04" cy="151.9" r="7.89"/>
+      <rect class="cls-34" x="160.61" y="168.23" width="43.01" height="18.24" rx="8.98" ry="8.98"/>
+      <path class="cls-33" d="M186.47,169.86h5.17c4.36,0,7.89,3.35,7.89,7.49h0c0,4.13-3.53,7.49-7.89,7.49h-5.17c-4.36,0-7.89-3.35-7.89-7.49h0c0-4.13,3.53-7.49,7.89-7.49Z"/>
+      <circle class="cls-41" cx="189.73" cy="176.94" r="7.08"/>
+      <g>
+        <circle class="cls-42" cx="142.1" cy="198.44" r="3.81"/>
+        <circle class="cls-42" cx="142.1" cy="209.61" r="3.81"/>
+        <circle class="cls-42" cx="142.1" cy="220.77" r="3.81"/>
+        <circle class="cls-42" cx="142.1" cy="231.93" r="3.81"/>
+      </g>
+      <path class="cls-14" d="M153.26,198.44h14.16M153.26,209.61h14.16M153.26,220.77h14.16M153.26,231.93h14.16"/>
+      <g id="phylogeny-gui">
+        <path class="cls-4" d="M183.75,235.47v-17.69c0-2.9,1.54-4.36,4.63-4.36h12.25v-11.98c0-2.72,1.72-4.08,5.17-4.08h15.79v-8.44c0-2.9,1.63-4.36,4.9-4.36h5.72"/>
+        <path class="cls-21" d="M200.62,213.96v9.8h10.07"/>
+        <path class="cls-17" d="M221.58,198.17v10.07h9.26"/>
+        <path class="cls-3" d="M183.75,234.92h17.15"/>
+      </g>
+      <g>
+        <circle class="cls-39" cx="237.37" cy="184.56" r="5.99"/>
+        <circle class="cls-37" cx="236.83" cy="208.52" r="5.99"/>
+        <circle class="cls-40" cx="216.68" cy="223.76" r="6.26"/>
+        <circle class="cls-38" cx="207.16" cy="234.92" r="6.26"/>
+      </g>
+    </g>
+  </g>
+</svg>
