@@ -1,3 +1,4 @@
+import { idOf } from "./model.js";
 import { MAX_PAGES, fullPdfBlob, planPdf, writeFullPdfFile } from "./fullpdf.js";
 import { makeLayer } from "./layers.js";
 import { collectFullTree, collectVector, svgBlob, toPDF, toSVG, writeSvgFile } from "./vector.js";
@@ -121,8 +122,44 @@ export function installBench(app) {
       const t1 = performance.now();
       app.renderNow(true);
       const out = { rebuild: t1 - t0, render: performance.now() - t1, rows: app.lay.rows };
+      out.hiddenTips = app.lay.hidden.subarray(0, app.tree.n).reduce((a, b) => a + b, 0);
       app.expandAll();
       return out;
+    },
+
+    async caterpillarTarget(i, blank) {
+      const { tree: t, view, scene, canvas } = app;
+      const tip = Math.floor((Math.floor(i / 2) + 0.5) * t.n / 20);
+      const v = blank ? t.root : i % 2 ? t.parent[tip] : tip;
+      if (app.lay.hidden[v] || (!blank && (v < t.n) !== (i % 2 === 0))) throw Error("Invalid click target");
+      const [wx, wy] = scene.point(v);
+      // Resolve adjacent rows and short branches before projecting to the live canvas.
+      view.sx = 400;
+      view.sy = 48;
+      view.cx = wx + (i % 3 - 1) * 0.25;
+      view.cy = wy + (i % 5 - 2);
+      app.renderNow(true);
+      await nextFrame();
+      await nextFrame();
+      const px = view.screenX(wx - (blank ? 0.2 : 0)), py = view.screenY(wy);
+      const box = canvas.getBoundingClientRect();
+      const x = box.left + px, y = box.top + py;
+      if (document.elementFromPoint(x, y) !== canvas) throw Error("Click outside the visible canvas");
+      const c = scene.coords;
+      for (let u = 0; u < t.N; u++) {
+        if (u === v || app.lay.hidden[u]) continue;
+        const dy = view.screenY(c.y[u]) - py;
+        if (Math.abs(dy) > 24) continue;
+        const dx = view.screenX(c.x[u]) - px;
+        if (dx * dx + dy * dy <= 24 ** 2) throw Error("Ambiguous click target");
+      }
+      app.clickPhases = null;
+      return { x, y, expectedId: blank ? null : idOf(t, v), kind: blank ? "blank" : v < t.n ? "tip" : "internal" };
+    },
+
+    caterpillarResult() {
+      if (!app.clickPhases || app.clickPhases.node !== app.selected) throw Error("Click did not update selection");
+      return { ...api.clickPhases(), actualId: app.selected < 0 ? null : idOf(app.tree, app.selected) };
     },
 
     clickPhases() {

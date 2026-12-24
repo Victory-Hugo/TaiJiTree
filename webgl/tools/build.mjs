@@ -5,6 +5,14 @@ import { readFileSync } from "node:fs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 
+const resource = (path) => readFileSync(join(root, "..", path), "utf8");
+const notices = {
+  mit: resource("LICENSE.md"), third: resource("inst/COPYRIGHTS") + "\n" + resource("inst/htmlwidgets/lib/taijitree-webgl/THIRD-PARTY-LICENSES.txt"), sources: resource("inst/extdata/DATA_SOURCES.md"),
+  ofl: resource("inst/htmlwidgets/lib/taijitree-webgl/NotoSans-OFL.txt"),
+  by: resource("inst/extdata/CC-BY-4.0.txt"), sa: resource("inst/extdata/CC-BY-SA-4.0.txt"),
+};
+const version = resource("DESCRIPTION").match(/^Version: (.+)$/m)[1];
+
 const worker = await build({
   entryPoints: [join(root, "src/worker.js")],
   bundle: true,
@@ -28,7 +36,7 @@ await build({
   bundle: true,
   minify: true,
   format: "iife",
-  define: { __WORKER_SRC__: JSON.stringify(worker.outputFiles[0].text), ...geoDefine },
+  define: { __PACKAGE_VERSION__: JSON.stringify(version), __WORKER_SRC__: JSON.stringify(worker.outputFiles[0].text), ...geoDefine, __NOTICES__: JSON.stringify(notices) },
 });
 
 const page = readFileSync(join(root, "index.html"), "utf8");
@@ -53,5 +61,5 @@ await build({
   bundle: true,
   minify: true,
   format: "iife",
-  define: { __WORKER_SRC__: JSON.stringify(worker.outputFiles[0].text), ...geoDefine, __GUI_HTML__: JSON.stringify(guiHtml), __GUI_CSS__: JSON.stringify(guiCss) },
+  define: { __PACKAGE_VERSION__: JSON.stringify(version), __WORKER_SRC__: JSON.stringify(worker.outputFiles[0].text), ...geoDefine, __GUI_HTML__: JSON.stringify(guiHtml), __GUI_CSS__: JSON.stringify(guiCss) },
 });

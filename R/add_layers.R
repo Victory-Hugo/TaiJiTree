@@ -27,7 +27,14 @@ move_registered_layers_to_bottom <- function(x, n, shift) {
     }
     entry
   })
-  x$layers <- c(x$layers[moved], rest)
+  total <- length(x$plot$layers)
+  front <- lapply(x$layers[moved], function(entry) {
+    if (!is.null(entry$params$layer_index)) {
+      entry$params$layer_index <- entry$params$layer_index - total + shift
+    }
+    entry
+  })
+  x$layers <- c(front, rest)
   x
 }
 
@@ -170,6 +177,15 @@ explicit_collapse_state <- function(tree, collapse_nodes) {
   collapse_state_from_nodes(tree, nodes)
 }
 
+# Stable numbers in `collapse_nodes` -> ape numbers; malformed values are passed on for explicit_collapse_state() to report.
+collapse_node_index <- function(x, collapse_nodes) {
+  if (!is.numeric(collapse_nodes) || anyNA(collapse_nodes) ||
+      any(collapse_nodes != round(collapse_nodes)) || length(collapse_nodes) == 0L) {
+    return(collapse_nodes)
+  }
+  node_index(x, collapse_nodes, "collapse_nodes")
+}
+
 collapse_tip_theta_range <- function(values) {
   values <- values[!is.na(values)]
   if (length(values) == 0) {
@@ -275,7 +291,7 @@ collapsed_polygon_unrooted <- function(clade, root) {
 
 build_collapsed_polygons <- function(nodes, tree, collapse_nodes,
                                      collapse_counts, layout,
-                                     shape = "max") {
+                                     shape = "max", ids = NULL) {
   if (length(collapse_nodes) == 0) {
     return(data.frame(x = numeric(0), y = numeric(0), group = integer(0),
                       node = integer(0), n_tips = integer(0)))
@@ -289,8 +305,10 @@ build_collapsed_polygons <- function(nodes, tree, collapse_nodes,
   r_max_tree <- max(nodes$r, na.rm = TRUE)
   shapes <- list()
   out <- lapply(collapse_nodes, function(nd) {
-    ids <- descendant_nodes(tree, nd, self_include = TRUE, kids = kids)
-    clade <- slim[sort(row_of[ids]), , drop = FALSE]
+    members <- descendant_nodes(tree, if (is.null(ids)) nd else match(nd, ids),
+                                self_include = TRUE, kids = kids)
+    if (!is.null(ids)) members <- ids[members]
+    clade <- slim[sort(row_of[members]), , drop = FALSE]
     root <- nodes[match(nd, nodes$node), ]
     sector <- NULL
     poly <- if (layout %in% c("circular", "fan", "radial",
@@ -322,7 +340,8 @@ build_collapsed_polygons <- function(nodes, tree, collapse_nodes,
   out
 }
 
-apply_auto_collapse <- function(lay, tree, collapse_state, shape = "max") {
+# `lay` and `collapse_state` hold stable node numbers; `ids` maps the ape numbers of `tree` to them.
+apply_auto_collapse <- function(lay, tree, collapse_state, shape = "max", ids = NULL) {
   nodes <- lay$nodes
   nodes$.original_isTip <- nodes$isTip
   nodes$.is_collapsed <- nodes$node %in% collapse_state$nodes
@@ -349,7 +368,7 @@ apply_auto_collapse <- function(lay, tree, collapse_state, shape = "max") {
   visible_nodes <- nodes[!nodes$node %in% hidden, ]
   lay$collapse_polygons <- build_collapsed_polygons(
     nodes, tree, collapse_state$nodes, collapse_state$counts,
-    attr(lay, "layout"), shape
+    attr(lay, "layout"), shape, ids
   )
   lay$nodes <- visible_nodes
 
@@ -574,12 +593,19 @@ draw_tree_impl <- function(x, layout, color = "black", color_expr = "black",
     stop("`collapse_isosceles` is not available for unrooted layouts.",
          call. = FALSE)
   }
-  if (is.null(collapse_nodes)) collapse_nodes <- clade_draw_nodes(x)
-  collapsed <- if (is.null(collapse_nodes)) {
+  collapse_index <- if (is.null(collapse_nodes)) {
+    clade_draw_nodes(x)
+  } else {
+    collapse_node_index(x, collapse_nodes)
+  }
+  if (is.null(collapse_nodes) && !is.null(collapse_index)) {
+    collapse_nodes <- node_id(x, collapse_index)
+  }
+  collapsed <- if (is.null(collapse_index)) {
     auto_collapse_state(layout_tree, show_all_tip, auto_collapse_min_tips,
                         collapse_min, collapse_max)
   } else {
-    explicit_collapse_state(layout_tree, collapse_nodes)
+    explicit_collapse_state(layout_tree, collapse_index)
   }
   lay <- tree_to_layout(layout_tree, layout = layout, open_angle = open_angle,
                         daylight_max_iter = daylight_max_iter,
@@ -587,7 +613,10 @@ draw_tree_impl <- function(x, layout, color = "black", color_expr = "black",
                         curvature = curvature,
                         centered = if (collapse_isosceles) collapsed$nodes else integer(0))
   attr(lay, "layout") <- layout
-  lay <- apply_auto_collapse(lay, layout_tree, collapsed, collapse_shape)
+  ids <- node_ids_of(x)
+  lay <- relabel_layout(lay, ids)
+  collapsed <- relabel_collapse_state(collapsed, ids)
+  lay <- apply_auto_collapse(lay, layout_tree, collapsed, collapse_shape, ids)
   lay$nodes <- merge_node_data(lay$nodes, x$node_data)
   lay$segments <- merge_node_data(lay$segments, x$node_data)
   lay$arcs <- merge_node_data(lay$arcs, x$node_data, "group")
@@ -671,6 +700,40 @@ draw_tree_impl <- function(x, layout, color = "black", color_expr = "black",
   }
   x$branch_layers <- seq_len(length(x$plot$layers))[seq_len(length(x$plot$layers)) >= branch_start]
   x <- register_layer(x, "tree")
+  reproject_pretree_layers(x)
+}
+
+# Layers added before the skeleton were placed on the provisional layout of taijitree(). Once the final layout and tip order exist,
+# highlights are rebuilt from their records and node ranges are projected again from their stored depths by node ID.
+reproject_pretree_layers <- function(x) {
+  for (k in seq_along(x$layers)) {
+    entry <- x$layers[[k]]
+    if (entry$type %in% c("highlight", "balance_highlight") && isTRUE(entry$params$pretree)) {
+      build <- if (entry$type == "highlight") highlight_node_layer else balance_highlight_layer
+      x$plot$layers[[entry$params$layer_index]] <- build(x, entry$params)
+      x$layers[[k]]$params$pretree <- FALSE
+      next
+    }
+    if (!identical(entry$type, "node_range")) next
+    if (!depth_layout_supported(x$layout)) {
+      stop("`add_node_range()` is not available for the `", x$layout,
+           "` layout: distance from the root is not a coordinate there.",
+           call. = FALSE)
+    }
+    i <- entry$params$layer_index
+    layer <- ggproto_child(x$plot$layers[[i]])
+    dat <- layer$data
+    rows <- x$layout_data[match(dat$node, x$layout_data$node), , drop = FALSE]
+    from <- depth_to_xy(x, rows, dat$.range_from)
+    to <- depth_to_xy(x, rows, dat$.range_to)
+    dat$.range_x <- from$x
+    dat$.range_y <- from$y
+    dat$.range_xend <- to$x
+    dat$.range_yend <- to$y
+    layer$data <- dat
+    x$plot$layers[[i]] <- layer
+    x$layers[[k]]$params$layer <- layer
+  }
   x
 }
 
@@ -837,39 +900,6 @@ validate_label_margin <- function(label_margin) {
          call. = FALSE)
   }
   label_margin
-}
-
-measure_tip_label_margin <- function(labels, fontsize, font_family, fontface = "plain") {
-  labels <- as.character(labels)
-  labels <- labels[!is.na(labels)]
-  if (length(labels) == 0) {
-    return(0)
-  }
-
-  widths <- vapply(
-    labels,
-    function(label) {
-      grob <- grid::textGrob(
-        label,
-        gp = grid::gpar(fontsize = fontsize, fontfamily = font_family, fontface = fontface)
-      )
-      grid::convertWidth(grid::grobWidth(grob), "mm", valueOnly = TRUE)
-    },
-    numeric(1)
-  )
-  heights <- vapply(
-    labels,
-    function(label) {
-      grob <- grid::textGrob(
-        label,
-        gp = grid::gpar(fontsize = fontsize, fontfamily = font_family, fontface = fontface)
-      )
-      grid::convertHeight(grid::grobHeight(grob), "mm", valueOnly = TRUE)
-    },
-    numeric(1)
-  )
-
-  max(c(widths, heights), na.rm = TRUE) + 2
 }
 
 apply_tip_label_margin <- function(x, margin_mm) {
@@ -1059,7 +1089,7 @@ discrete_color_scale <- function(fn, colors, ...) {
     return(fn(palette = extra_discrete_palette(colors), ...))
   }
   scale <- fn(palette = extra_discrete_palette(tidyplots_discrete_friendly()), ...)
-  ggplot2::ggproto(NULL, scale, map = function(self, x, limits = self$get_limits()) {
+  ggproto_child(scale, map = function(self, x, limits = self$get_limits()) {
     limits <- limits[!is.na(limits)]
     out <- unname(level_colors(colors, limits)[match(as.character(x), limits)])
     out[is.na(out)] <- self$na.value
@@ -1961,6 +1991,8 @@ add_daylight_tree <- function(x, max_iter = 5, tolerance = 0.05,
 #' @param alpha Opacity between 0 and 1.
 #' @param bold Whether to use bold text.
 #' @param italic Whether to use italic text.
+#' @param data A row selector such as [filter_rows()] choosing which of the
+#'   layer's rows to draw, or `NULL` for all of them.
 #'
 #' @return A `taijitree` object.
 #'
@@ -1974,8 +2006,9 @@ add_tip_labels <- function(x, fontsize = "auto", font_family = NULL,
                            label_margin = "auto", palette = NULL, na_color = NULL, ...,
                            label_box = FALSE, fill_color = "white", border = TRUE,
                            border_color = NULL, border_linewidth = 0.25, alpha = 1,
-                           bold = NULL, italic = NULL) {
+                           bold = NULL, italic = NULL, data = NULL) {
   check_taijitree(x)
+  data_expr <- layer_data_expr(substitute(data))
   box_args <- text_box_args(label_box, fill_color, border, border_color, border_linewidth, alpha)
   font <- resolve_text_font(x, font_family, bold, italic)
   if (missing(fontsize) && !is.null(x$font$fontsize)) fontsize <- x$font$fontsize
@@ -2012,6 +2045,7 @@ add_tip_labels <- function(x, fontsize = "auto", font_family = NULL,
     nudge_x = nudge_x,
     nudge_y = nudge_y
   )
+  tips <- select_layer_rows(tips, data)
 
   if (is.null(dots$vjust) && !is.null(vjust)) {
     dots$vjust <- polar_vjust(vjust, tips$.flip, is.null(dots$angle))
@@ -2042,15 +2076,9 @@ add_tip_labels <- function(x, fontsize = "auto", font_family = NULL,
   x$plot <- x$plot + build_tip_label_layers(build, x$tip_label_colors,
                                             x$tip_label_names)
   label_layer <- x$plot$layers[[first_layer]]
-  use_label_margin <- is.numeric(label_margin) || isTRUE(align)
-  if (use_label_margin) {
-    margin_mm <- if (is.numeric(label_margin)) {
-      label_margin
-    } else {
-      measure_tip_label_margin(display_tip_labels(tips$label, x$tip_label_names),
-                               fontsize, font$family, font$face)
-    }
-    x <- apply_tip_label_margin(x, margin_mm)
+  if (is.numeric(label_margin)) {
+    x <- apply_tip_label_margin(x, label_margin)
+    x$text_margin_fixed <- TRUE
   }
   x$tip_label_params <- list(
     color = color_spec$value,
@@ -2065,6 +2093,7 @@ add_tip_labels <- function(x, fontsize = "auto", font_family = NULL,
     border_color = border_color, border_linewidth = border_linewidth, alpha = alpha,
     fontsize = fontsize_arg,
     family = font_family, bold = bold, italic = italic,
+    nodes = if (!is.null(data)) tips$node, data_expr = data_expr,
     layer = label_layer,
     layer_index = first_layer,
     layer_span = c(first_layer, length(x$plot$layers)),
@@ -2196,6 +2225,8 @@ add_tip_point_lines <- function(x, type = "dotted", linewidth = "auto",
 #'   category.
 #' @param na_color Color for missing values.
 #' @param ... Additional point styling arguments.
+#' @param data A row selector such as [filter_rows()] choosing which of the
+#'   layer's rows to draw, or `NULL` for all of them.
 #'
 #' @return A `taijitree` object.
 #'
@@ -2204,8 +2235,9 @@ add_tip_point_lines <- function(x, type = "dotted", linewidth = "auto",
 #'
 #' @export
 add_tip_points <- function(x, size = "auto", color = "black",
-                           shape = "dot", palette = NULL, na_color = NULL, ...) {
+                           shape = "dot", palette = NULL, na_color = NULL, ..., data = NULL) {
   check_taijitree(x)
+  data_expr <- layer_data_expr(substitute(data))
   size <- validate_auto_size(size, "size")
   size_arg <- size
   size <- resolve_auto_size(size, x, .auto_size_reference$point_size)
@@ -2214,6 +2246,7 @@ add_tip_points <- function(x, size = "auto", color = "black",
   tips <- visible_tip_data(x$layout_data)
   color_spec <- resolve_color_spec(color_expr, list(tips), arg = "color",
                                    palette = palette, na_color = na_color)
+  tips <- select_layer_rows(tips, data)
   x <- add_mapped_color_scale(x, color_spec)
   shape <- standardize_point_shape(shape)
   mapping <- ggplot2::aes(
@@ -2235,6 +2268,7 @@ add_tip_points <- function(x, size = "auto", color = "black",
   x$plot <- x$plot + do.call(ggplot2::geom_point, geom_args)
   x$point_params$tip <- list(
     size = size_arg, color = color_spec, shape = shape,
+    nodes = if (!is.null(data)) tips$node, data_expr = data_expr,
     layer = x$plot$layers[[length(x$plot$layers)]],
     layer_index = length(x$plot$layers)
   )
@@ -2256,8 +2290,9 @@ add_tip_points <- function(x, size = "auto", color = "black",
 #'
 #' @export
 add_node_points <- function(x, size = "auto", color = "black",
-                            shape = "dot", palette = NULL, na_color = NULL, ...) {
+                            shape = "dot", palette = NULL, na_color = NULL, ..., data = NULL) {
   check_taijitree(x)
+  data_expr <- layer_data_expr(substitute(data))
   size <- validate_auto_size(size, "size")
   size_arg <- size
   size <- resolve_auto_size(size, x, .auto_size_reference$point_size)
@@ -2266,6 +2301,7 @@ add_node_points <- function(x, size = "auto", color = "black",
   nodes <- x$layout_data[!x$layout_data$isTip, ]
   color_spec <- resolve_color_spec(color_expr, list(nodes), arg = "color",
                                    palette = palette, na_color = na_color)
+  nodes <- select_layer_rows(nodes, data)
   x <- add_mapped_color_scale(x, color_spec)
   shape <- standardize_point_shape(shape)
   mapping <- ggplot2::aes(
@@ -2287,6 +2323,7 @@ add_node_points <- function(x, size = "auto", color = "black",
   x$plot <- x$plot + do.call(ggplot2::geom_point, geom_args)
   x$point_params$node <- list(
     size = size_arg, color = color_spec, shape = shape,
+    nodes = if (!is.null(data)) nodes$node, data_expr = data_expr,
     layer = x$plot$layers[[length(x$plot$layers)]],
     layer_index = length(x$plot$layers)
   )
@@ -2468,6 +2505,8 @@ add_annotation_text <- function(x, label, data = all_rows(),
 #' @param alpha Opacity between 0 and 1.
 #' @param bold Whether to use bold text.
 #' @param italic Whether to use italic text.
+#' @param data A row selector such as [filter_rows()] choosing which of the
+#'   layer's rows to draw, or `NULL` for all of them.
 #'
 #' @return A `taijitree` object.
 #'
@@ -2479,8 +2518,9 @@ add_node_labels <- function(x, fontsize = "auto", font_family = NULL,
                             color = "black", hjust = 1, palette = NULL, na_color = NULL, ...,
                             vjust = 0.5, label_box = FALSE, fill_color = "white",
                             border = TRUE, border_color = NULL, border_linewidth = 0.25, alpha = 1,
-                            bold = NULL, italic = NULL) {
+                            bold = NULL, italic = NULL, data = NULL) {
   check_taijitree(x)
+  data_expr <- layer_data_expr(substitute(data))
   box_args <- text_box_args(label_box, fill_color, border, border_color, border_linewidth, alpha)
   reject_size_dot(list(...), "add_node_labels")
   font <- resolve_text_font(x, font_family, bold, italic)
@@ -2507,6 +2547,7 @@ add_node_labels <- function(x, fontsize = "auto", font_family = NULL,
     y = .data$y,
     label = .data$.node_label
   )
+  nodes <- select_layer_rows(nodes, data)
   nodes <- protect_layer_color(nodes, x$layout_data, color_spec,
                                ".node_label")
   mapping <- add_color_mapping(mapping, color_spec, nodes)
@@ -2527,6 +2568,7 @@ add_node_labels <- function(x, fontsize = "auto", font_family = NULL,
   x$plot <- x$plot + do.call(if (label_box) ggplot2::geom_label else ggplot2::geom_text, geom_args)
   x$layer_params$node_labels <- list(
     fontsize = fontsize_arg, hjust = hjust, vjust = vjust, color_spec = color_spec,
+    nodes = if (!is.null(data)) nodes$node, data_expr = data_expr,
     family = font_family, bold = bold, italic = italic,
     label_box = label_box, fill_color = fill_color, border = border,
     border_color = border_color, border_linewidth = border_linewidth, alpha = alpha,
@@ -2872,8 +2914,10 @@ add_node_range <- function(x, range, center = "auto", color = "#0072b2",
 
   # The interval is anchored at the node's own root distance: the centre lies at the node, the lower bound at the distal end and the upper bound
   # at the root side (larger height means closer to the root, i.e. smaller distance); the end points are then projected by the layout.
-  from <- depth_to_xy(x, nodes, spec$center + nodes$r - spec$lower)
-  to <- depth_to_xy(x, nodes, spec$center + nodes$r - spec$upper)
+  nodes$.range_from <- spec$center + nodes$r - spec$lower
+  nodes$.range_to <- spec$center + nodes$r - spec$upper
+  from <- depth_to_xy(x, nodes, nodes$.range_from)
+  to <- depth_to_xy(x, nodes, nodes$.range_to)
   nodes$.range_x <- from$x
   nodes$.range_y <- from$y
   nodes$.range_xend <- to$x

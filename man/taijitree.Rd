@@ -15,8 +15,10 @@ taijitree(
 )
 }
 \arguments{
-\item{tree}{A \code{phylo} or \code{treedata} object. Conversion of other S4 trees
-drops node annotations.}
+\item{tree}{A \code{phylo} or \code{treedata} object, or a tree table with one row per
+node and columns \code{parent} and \code{node} (optionally \code{branch.length}, \code{label}
+and annotation columns), such as \code{as_tibble()} of a tree or that table read
+back from a file. Conversion of other S4 trees drops node annotations.}
 
 \item{branch.length}{Use \code{"branch.length"} for original lengths, \code{"none"}
 for a cladogram, or a nonnegative number for uniform lengths. For
@@ -33,10 +35,18 @@ for a cladogram, or a nonnegative number for uniform lengths. For
 \item{verbose}{Whether to print a tree summary.}
 }
 \value{
-A \code{taijitree} object.
+A \code{taijitree} object. Before a layout is added, printing it shows an
+overview of the nodes; \code{\link[=node_info]{node_info()}} returns the full node table.
 }
 \description{
 Prepare a phylogenetic tree for plotting and annotation.
+}
+\details{
+Node numbers are those of the input tree and do not change when the
+tree is edited: after \code{\link[=adjust_reroot]{adjust_reroot()}}, \code{\link[=remove_tip]{remove_tip()}}, \code{\link[=remove_clade]{remove_clade()}} or
+\code{\link[=adjust_prune]{adjust_prune()}}, every \code{node} argument and the \code{node} column of the node
+table still refer to the input tree. A node an edit adds (the root placed on
+a branch) gets the next unused number.
 }
 \examples{
 taiji_example_codeml_tree |> taijitree() |> add_tree(color = dN)

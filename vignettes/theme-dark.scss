@@ -1,0 +1,27 @@
+/*-- scss:defaults --*/
+$body-bg: #000000;
+$body-color: #f5f5f7;
+$primary: #2997ff;
+$link-color: #2997ff;
+$border-color: #2c2c2e;
+$code-color: #8cc8ff;
+$code-block-bg: #0e151e;
+
+$tt-muted: #a1a1a6;
+$tt-faint: #86868b;
+$tt-hairline: rgba(255, 255, 255, 0.1);
+$tt-surface: #ffffff;
+$tt-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 12px 32px -16px rgba(0, 0, 0, 0.9);
+$tt-selection: rgba(41, 151, 255, 0.3);
+
+// Ink-ice code palette.
+$tt-code-border: #1c2733;
+$tt-code-text: #dce7f1;
+$tt-code-inline-bg: #16202b;
+$tt-tok-function: #7fc1ff;
+$tt-tok-keyword: #b4abff;
+$tt-tok-string: #8fd8cf;
+$tt-tok-number: #9cc4ff;
+$tt-tok-comment: #61758a;
+$tt-tok-operator: #8ea3b8;
+$tt-tok-argument: #a9cfe6;

@@ -92,7 +92,7 @@ function readrColumn(cells) {
     cells[i] = s;
     present++;
     if (allLogical && !LOGICAL.has(s)) allLogical = false;
-    if (allDouble && !(DOUBLE.test(s) && !LEADING_ZERO.test(s))) allDouble = false;
+    if (allDouble && !(DOUBLE.test(s) && !LEADING_ZERO.test(s) && !(/^[+-]?\d+$/.test(s) && !Number.isSafeInteger(Number(s))))) allDouble = false;
   }
   if (present && allLogical) return { type: "lgl", values: cells.map((v) => (v == null ? null : LOGICAL.get(v))) };
   if (present && allDouble) {

@@ -35,7 +35,8 @@ tips <- data.frame(label = tr$tip.label, score = runif(200), cat = sample(c("x",
 reps <- data.frame(sample = rep(tr$tip.label[1:30], each = 3), measure = runif(90))
 kids <- descendant_tip_counts(tr)
 inner <- (201:n)[kids[201:n] >= 4 & kids[201:n] <= 10]
-apart <- function(a, b) !(a %in% highlight_descendant_nodes(tr, b)) && !(b %in% highlight_descendant_nodes(tr, a))
+tx <- taijitree(tr, verbose = FALSE)
+apart <- function(a, b) !(a %in% highlight_descendant_nodes(tx, b)) && !(b %in% highlight_descendant_nodes(tx, a))
 pick <- integer(0)
 for (v in inner) if (all(vapply(pick, apart, logical(1), v))) pick <- c(pick, v)
 `;
@@ -181,9 +182,12 @@ run(`${setup}
 p <- taijitree(tr, verbose = FALSE) |> add_equal_angle_tree(show_all_tip = TRUE) |> adjust_tree_theme(panel.grid = ggplot2::element_blank())
 suppressWarnings(export_studio_project(p, "${partial}"))
 `);
+let omission;
+page.once("dialog", async d => { omission = d.message(); await d.accept(); });
 await page.setInputFiles("#projectFile", partial);
 await page.click("#projectDlgDiscard");
 await page.waitForFunction(() => window.taijitree.layout === "ape" && document.querySelector("#errorText").textContent);
+assert.match(omission, /equal_angle.*panel\.grid/);
 assert.match(await page.textContent("#errorText"), /equal_angle.*panel\.grid/);
 const keep = await page.evaluate(() => JSON.stringify(window.taijitree.exportConfig()));
 const doc = JSON.parse(gunzipSync(readFileSync(partial)).toString("utf8"));
@@ -194,6 +198,23 @@ await page.setInputFiles("#projectFile", broken);
 await page.waitForFunction(() => /99999/.test(document.querySelector("#errorText").textContent));
 assert.equal(await page.isVisible("#projectDlg"), false);
 assert.equal(await page.evaluate(() => JSON.stringify(window.taijitree.exportConfig())), keep);
+const tables = join(dir, "tables.taijitree.gz");
+run(`${setup}
+panel <- function(value) {
+  d <- data.frame(label = tr$tip.label, x = rep(value, 200))
+  taijitree(tr) |> add_rectangular_tree(show_all_tip = TRUE) |>
+    add_extra_heatmap(data = d, by = "label", columns = "x")
+}
+taijifigure() |> add_tree_panel(panel(1), id = "tree1") |>
+  add_tree_panel(panel(2), id = "tree2") |> export_studio_project("${tables}")
+`);
+await page.setInputFiles("#projectFile", tables);
+await page.click("#projectDlgDiscard");
+await page.waitForFunction(() => window.taijitreeGui.figure.panels.length === 2 && document.querySelector("#sBusy").hidden);
+assert.deepEqual(await page.evaluate(() => window.taijitreeGui.figure.panels.map(({ app }) => {
+  const key = app.layers.find(l => l.type === "extra_heatmap").params.data;
+  return app.extraData.get(key).table.columns[1].values[0];
+})), [1, 2]);
 console.log("project checks: ok");
 
 assert.deepEqual(errors, []);

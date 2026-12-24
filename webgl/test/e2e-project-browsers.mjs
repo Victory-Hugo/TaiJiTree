@@ -19,9 +19,10 @@ let ff;
 try {
   ff = await firefox.launch({ firefoxUserPrefs: { "webgl.force-enabled": true, "webgl.disabled": false } });
 } catch (e) {
+  if (!String(e).includes("Executable doesn't exist")) throw e;
   console.log("跳过：未安装 Firefox", String(e).split("\n")[0]);
   await chrome.close();
-  process.exit(0);
+  process.exit(77);
 }
 const open = async (browser) => {
   const page = await browser.newPage({ viewport: { width: 1300, height: 900 }, acceptDownloads: true });

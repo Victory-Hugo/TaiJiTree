@@ -1,0 +1,207 @@
+---
+title: "Show composition and distributions"
+vignette: >
+  %\VignetteIndexEntry{Show composition and distributions}
+  %\VignetteEngine{quarto::html}
+  %\VignetteEncoding{UTF-8}
+---
+
+The tracks in [Add annotation tracks to a tree](annotation-tracks.html) show
+one value per tip. Often a tip has more: the parts that make up a total, or
+repeated measurements of the same thing. This tutorial draws both.
+
+## Two tables with several rows per tip
+
+The example tree is a random 120-tip test tree that comes with the package.
+We keep 30 tips so the tracks stay readable. The two tables hold made-up
+data, which keeps the example simple and makes no claim about real
+organisms.
+
+```{r}
+#| label: tree
+library(taijitree)
+
+tree <- ape::read.tree(
+  system.file("extdata", "example_tree.nwk", package = "taijitree")
+)
+tips <- tree$tip.label[1:30]
+tree <- ape::keep.tip(
+  tree,
+  tips
+)
+
+x <- taijitree(
+  tree,
+  width = 50,
+  height = 60,
+  verbose = FALSE
+)
+```
+
+The first table is a composition: for each sample, the number of genes in
+three parts of a genome. One row is one part of one sample.
+
+```{r}
+#| label: composition
+genes <- read.csv(
+  system.file("extdata", "compositional_data.csv", package = "taijitree")
+)
+genes <- genes[genes$sample_id %in% tips, ]
+genes$component <- factor(
+  genes$component,
+  levels = c("core", "accessory", "mobile")
+)
+head(genes)
+```
+
+The second table holds repeated measurements: eight replicates per sample.
+One row is one measurement.
+
+```{r}
+#| label: replicates
+replicates <- read.csv(
+  system.file("extdata", "replicate_measurements.csv", package = "taijitree")
+)
+replicates <- replicates[replicates$sample_id %in% tips, ]
+head(replicates)
+```
+
+Neither table has a `label` column, so every layer below gets
+`by = c(label = "sample_id")`: the tree's `label` matches the table's
+`sample_id`. Turning `component` into a factor fixes the order of the
+parts in the bars and the legend.
+
+## Stack the parts of a whole
+
+`add_extra_absolute_bar()` stacks the counts, so the length of each bar is
+the total. `add_extra_relative_bar()` scales every bar to 1, so you compare
+shares instead.
+
+```{r}
+#| label: bars
+#| layout-ncol: 2
+#| fig-width: 4
+#| fig-height: 3.4
+gene_colours <- c(
+  core = "#0072B2",
+  accessory = "#E69F00",
+  mobile = "#CC79A7"
+)
+
+x |>
+  add_tree() |>
+  add_tip_labels() |>
+  add_extra_absolute_bar(
+    data = genes,
+    by = c(label = "sample_id"),
+    value = count,
+    color = component,
+    palette = gene_colours,
+    width = 0.6,
+    gap = 0.18,
+    axis = TRUE
+  )
+
+x |>
+  add_tree() |>
+  add_tip_labels() |>
+  add_extra_relative_bar(
+    data = genes,
+    by = c(label = "sample_id"),
+    value = count,
+    color = component,
+    palette = gene_colours,
+    width = 0.6,
+    gap = 0.18,
+    axis = TRUE
+  )
+```
+
+The left plot shows that t4 and t22 have far fewer genes than their
+neighbours. The right plot hides that, but shows that t28 has no core genes
+at all. Keep absolute values when the totals mean something, and switch to
+shares when samples differ in size for reasons you are not interested in,
+such as sequencing depth.
+
+## Summarise repeated measurements
+
+Box plots, violins and ridges all summarise the eight replicates of each
+tip, each in its own way.
+
+```{r}
+#| label: distributions
+#| layout-ncol: 3
+#| fig-width: 3.2
+#| fig-height: 3.4
+x |>
+  add_tree() |>
+  add_tip_labels() |>
+  add_extra_boxplot(
+    data = replicates,
+    by = c(label = "sample_id"),
+    value = measure,
+    width = 0.6,
+    gap = 0.18,
+    axis = TRUE,
+    legend = FALSE
+  )
+
+x |>
+  add_tree() |>
+  add_tip_labels() |>
+  add_extra_violin(
+    data = replicates,
+    by = c(label = "sample_id"),
+    value = measure,
+    width = 0.6,
+    gap = 0.18,
+    axis = TRUE,
+    legend = FALSE
+  )
+
+x |>
+  add_tree() |>
+  add_tip_labels() |>
+  add_extra_ridge(
+    data = replicates,
+    by = c(label = "sample_id"),
+    value = measure,
+    width = 0.6,
+    gap = 0.18,
+    axis = TRUE,
+    legend = FALSE
+  )
+```
+
+The box plot reads off quartiles and flags outliers, such as the single high
+value of t6. Violins and ridges show the shape of each distribution, which
+is honest only with enough replicates: with eight values, a bump may be one
+point. Ridges overlap less than violins when tips are close together, so
+they suit dense trees better.
+
+## Wrap them around a circle
+
+The same layers work on circular trees. Shares are the easier read on a
+ring because every bar ends at the same circle.
+
+```{r}
+#| label: circular
+#| fig-width: 4
+#| fig-height: 3.4
+x |>
+  add_circular_tree() |>
+  add_extra_relative_bar(
+    data = genes,
+    by = c(label = "sample_id"),
+    value = count,
+    color = component,
+    palette = gene_colours,
+    width = 0.4,
+    gap = 0.05
+  )
+```
+
+## Next
+
+[Combine multiple annotation tracks](multiple-tracks.html) stacks several of
+these tracks and controls their order and spacing.

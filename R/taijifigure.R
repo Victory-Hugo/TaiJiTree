@@ -403,7 +403,7 @@ draw_taijifigure <- function(fig) {
     cell <- cells[[i]]
     grid::pushViewport(grid::viewport(x = cell$x, y = cell$y, width = cell$w, height = cell$h,
                                       just = c("left", "bottom"), name = paste0("taijifigure.", p$id)))
-    anchors[[p$id]] <- if (identical(p$type, "map")) figure_draw_map(p, external = area != "panels") else figure_draw_tree(p$plot, legend = area == "panels")
+    anchors[[p$id]] <- if (identical(p$type, "map")) figure_draw_map(p, external = area != "panels") else figure_draw_tree(figure_panel_plot(fig, i), legend = area == "panels")
     grid::upViewport()
   }
   grid::upViewport()
@@ -428,18 +428,21 @@ draw_canvas <- function(fig) {
   grid::grid.rect(gp = grid::gpar(fill = cv$background, col = NA))
   area <- fig$legend %||% "panels"
   boxes <- canvas_layout(fig)
+  gathered <- if (area != "panels") figure_legends(fig) else NULL
+  if (length(gathered)) {
+    box <- figure_legend_box(gathered, fig, cv$width / 25.4, cv$height / 25.4)
+    boxes <- lapply(boxes, canvas_reserve_legend, legend = box, position = area, page = cv)
+  }
   anchors <- list()
-  for (p in fig$panels) {
+  for (i in seq_along(fig$panels)) {
+    p <- fig$panels[[i]]
     b <- boxes[[p$id]]
     grid::pushViewport(grid::viewport(x = b$x, y = cv$height - b$y, width = b$w, height = b$h, default.units = "mm",
                                       just = c("left", "top"), name = paste0("taijifigure.", p$id)))
-    anchors[[p$id]] <- if (identical(p$type, "map")) figure_draw_map(p, external = area != "panels") else figure_draw_tree(p$plot, legend = area == "panels", fill = TRUE)
+    anchors[[p$id]] <- if (identical(p$type, "map")) figure_draw_map(p, external = area != "panels") else figure_draw_tree(figure_panel_plot(fig, i), legend = area == "panels", fill = TRUE)
     grid::upViewport()
   }
-  if (area != "panels") {
-    gathered <- figure_legends(fig)
-    if (length(gathered)) figure_draw_legends(gathered, fig, cv$width / 25.4, cv$height / 25.4)
-  }
+  if (length(gathered)) figure_draw_legends(gathered, fig, cv$width / 25.4, cv$height / 25.4)
   grid::upViewport()
   for (l in fig$links) {
     if (!isTRUE(l$style$show) || length(l$report$linked) == 0L) next
@@ -451,6 +454,33 @@ draw_canvas <- function(fig) {
   invisible(anchors)
 }
 
+# With linked panels and legends kept in the panels, a tree legend left at its default side goes to the panel's outer
+# side, so the links between the panels do not run through it; a side set with adjust_legend_position() is kept.
+figure_panel_plot <- function(fig, i) {
+  x <- fig$panels[[i]]$plot
+  if (!is.null(x$legend_position) || length(fig$panels) < 2L || (fig$legend %||% "panels") != "panels" ||
+      !any(vapply(fig$links, function(l) isTRUE(l$style$show), logical(1)))) {
+    return(x)
+  }
+  side <- if (identical(fig$arrange, "vertical")) c("top", "bottom")[min(i, 2L)] else c("left", "right")[min(i, 2L)]
+  x$plot <- x$plot + ggplot2::theme(legend.position = side)
+  x
+}
+
+# A panel box (mm) on a canvas cut back so that it ends a gap before the legend area at the right or bottom page edge;
+# a box that already leaves that room is kept as it is.
+canvas_reserve_legend <- function(b, legend, position, page) {
+  gap <- .figure_legend_gap / 96 * 25.4
+  if (identical(position, "right")) {
+    limit <- page$width - legend$w / 96 * 25.4 - gap
+    if (b$x + b$w > limit) b$w <- max(1, limit - b$x)
+  } else if (identical(position, "bottom")) {
+    limit <- page$height - legend$h / 96 * 25.4 - gap
+    if (b$y + b$h > limit) b$h <- max(1, limit - b$y)
+  }
+  b
+}
+
 # Draws a tree plot in the current viewport and returns its tips in device inches (a tip of a collapsed clade at the clade).
 # On a canvas (`fill`) a tree whose size was not set with adjust_size() fills its box, as in studio.
 figure_draw_tree <- function(x, legend = TRUE, fill = FALSE) {
@@ -458,6 +488,10 @@ figure_draw_tree <- function(x, legend = TRUE, fill = FALSE) {
   if (fill && !isTRUE(x$size_adjusted)) plot <- plot + .panel_size_theme(NA, NA, x$unit %||% "mm")
   if (!legend) plot <- plot + ggplot2::theme(legend.position = "none")
   gt <- ggplot2::ggplotGrob(plot)
+  if (!fill && !isTRUE(x$size_adjusted) && !figure_grob_fits(gt)) {
+    plot <- plot + .panel_size_theme(NA, NA, x$unit %||% "mm")
+    gt <- ggplot2::ggplotGrob(plot)
+  }
   grid::grid.draw(gt)
   built <- ggplot2::ggplot_build(plot)
   xy <- figure_tip_xy(x)
@@ -471,15 +505,25 @@ figure_draw_tree <- function(x, legend = TRUE, fill = FALSE) {
   list(x = loc$x, y = loc$y)
 }
 
+# Whether the fixed parts of a plot grob (panel of set size, legends, labels) fit the current viewport.
+figure_grob_fits <- function(gt) {
+  w <- grid::convertWidth(sum(gt$widths), "mm", valueOnly = TRUE)
+  h <- grid::convertHeight(sum(gt$heights), "mm", valueOnly = TRUE)
+  W <- grid::convertWidth(grid::unit(1, "npc"), "mm", valueOnly = TRUE)
+  H <- grid::convertHeight(grid::unit(1, "npc"), "mm", valueOnly = TRUE)
+  w <= W + 1e-6 && h <= H + 1e-6
+}
+
 # Plot coordinates of every tip (in tip.label order), through the view rotation when one is set.
 figure_tip_xy <- function(x) {
   ld <- x$layout_data
   n <- length(x$tree$tip.label)
-  row <- match(seq_len(n), ld$node)
+  tip_ids <- node_id(x, seq_len(n))
+  row <- match(tip_ids, ld$node)
   hidden <- is.na(row)
   if (any(hidden)) {
     map <- x$collapse_state$hidden_to_collapsed
-    owner <- unname(map[as.character(which(hidden))])
+    owner <- unname(map[as.character(tip_ids[hidden])])
     row[hidden] <- match(owner, ld$node)
   }
   xs <- ld$x[row]
@@ -689,24 +733,36 @@ figure_legend_box <- function(legends, fig, W, H) {
   box <- if (length(maps)) legend_layout(maps, opts, W * 96, H * 96)$box else list(w = 0, h = 0)
   gw <- vapply(grobs, function(g) grid::convertWidth(grid::grobWidth(g$grob), "in", valueOnly = TRUE) * 96, 0)
   gh <- vapply(grobs, function(g) grid::convertHeight(grid::grobHeight(g$grob), "in", valueOnly = TRUE) * 96, 0)
-  if (identical(fig$legend, "right")) list(w = max(c(box$w, gw)), h = box$h + sum(gh)) else list(w = box$w + sum(gw), h = max(c(box$h, gh)))
+  gap <- .figure_legend_gap
+  if (identical(fig$legend, "right")) {
+    list(w = max(c(box$w, gw + gap)), h = box$h + sum(gh + gap))
+  } else {
+    list(w = box$w + sum(gw + gap), h = max(c(box$h, gh + gap)))
+  }
 }
 
-figure_draw_legends <- function(legends, fig, W, H) {
+# Pixels (at 96 per inch) between gathered legends and between them and the page edge, as GAP in studio.
+.figure_legend_gap <- 6
+
+figure_draw_legends <- function(legends, fig, W, H, inset = 0) {
   opts <- figure_legend_opts(fig)
   maps <- Filter(function(l) !identical(l$kind, "grob"), legends)
   grobs <- Filter(function(l) identical(l$kind, "grob"), legends)
   lay <- if (length(maps)) legend_draw(maps, opts, W * 96, H * 96) else NULL
+  gap <- .figure_legend_gap / 96
   used <- if (is.null(lay)) 0 else if (identical(fig$legend, "right")) lay$box$y + lay$box$h else lay$box$x + lay$box$w
+  used <- used / 96 + inset
   for (g in grobs) {
     gw <- grid::convertWidth(grid::grobWidth(g$grob), "in", valueOnly = TRUE)
     gh <- grid::convertHeight(grid::grobHeight(g$grob), "in", valueOnly = TRUE)
     if (identical(fig$legend, "right")) {
-      vp <- grid::viewport(x = W - gw, y = H - used / 96 - gh, width = gw, height = gh, default.units = "in", just = c("left", "bottom"))
-      used <- used + gh * 96
+      vp <- grid::viewport(x = W - inset - gap - gw, y = H - used - gap - gh, width = gw, height = gh,
+                           default.units = "in", just = c("left", "bottom"))
+      used <- used + gh + gap
     } else {
-      vp <- grid::viewport(x = used / 96, y = 0, width = gw, height = gh, default.units = "in", just = c("left", "bottom"))
-      used <- used + gw * 96
+      vp <- grid::viewport(x = used + gap, y = inset + gap, width = gw, height = gh,
+                           default.units = "in", just = c("left", "bottom"))
+      used <- used + gw + gap
     }
     grid::pushViewport(vp)
     grid::grid.draw(g$grob)

@@ -290,7 +290,7 @@ sync_extra_data_to_layers <- function(x) {
     dat <- x$plot$layers[[i]]$data
     if (is.data.frame(dat)) {
       key <- if ("node" %in% names(dat)) "node" else "group"
-      x$plot$layers[[i]]$data <- merge_node_data(dat, x$node_data, key)
+      x <- set_layer_fields(x, i, data = merge_node_data(dat, x$node_data, key))
     }
   }
   x

@@ -57,18 +57,19 @@ async function check(browser, label) {
 }
 
 const args = gpu ? ["--use-gl=angle", "--use-angle=gl-egl", "--ignore-gpu-blocklist"] : ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"];
-const chrome = await chromium.launch({ executablePath: process.env.CHROME || exe, args, env: gpu ? { ...process.env, GALLIUM_DRIVER: "d3d12", MESA_D3D12_DEFAULT_ADAPTER_NAME: "NVIDIA", LD_LIBRARY_PATH: "/usr/lib/wsl/lib" } : process.env });
+const chrome = await chromium.launch({ executablePath: process.env.CHROME || exe, args });
 const r1 = await check(chrome, "Chromium");
 await chrome.close();
-if (gpu) assert.match(r1, /NVIDIA/, `未使用真实 GPU：${r1}`);
+if (gpu) assert.match(r1, /^(?!.*(?:swiftshader|llvmpipe|software)).*(?:NVIDIA|Intel|AMD|Apple|Radeon)/i, `未使用真实 GPU：${r1}`);
 if (!gpu) {
   try {
     const ff = await firefox.launch({ firefoxUserPrefs: { "webgl.force-enabled": true, "webgl.disabled": false } });
     await check(ff, "Firefox");
     await ff.close();
   } catch (e) {
-    if (!/Executable doesn't exist|browserType\.launch/.test(String(e))) throw e;
-    console.log("跳过 Firefox：未安装");
+    if (!/Executable doesn't exist/.test(String(e))) throw e;
+    console.log("Chromium PASS, Firefox SKIP");
+    process.exit(77);
   }
 }
 console.log(`default-page OK（${r1}${gpu ? "" : "，另含 Firefox"}）`);

@@ -104,7 +104,7 @@ test_that("aligned labels reserve space for the new names", {
   tr <- rename_tree()
   base <- taijitree(tr, verbose = FALSE) |> add_tree() |> add_tip_labels(align = TRUE)
   long <- adjust_rename_label(base, data.frame(id = "a", new = strrep("W", 40)), "id", "new")
-  margin <- function(p) as.numeric(p$plot$theme$plot.margin[1])
+  margin <- function(p) as.numeric(taijitree_plot(p)$theme$plot.margin[2])
   expect_gt(margin(long), margin(base))
   expect_equal(margin(adjust_rename_label(long, reset = TRUE)), margin(base))
 })

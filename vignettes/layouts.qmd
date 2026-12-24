@@ -1,0 +1,262 @@
+---
+title: "Choose a tree layout"
+vignette: >
+  %\VignetteIndexEntry{Choose a tree layout}
+  %\VignetteEngine{quarto::html}
+  %\VignetteEncoding{UTF-8}
+---
+
+The same tree can be drawn as a ladder, a circle, an upright dendrogram or a
+star-shaped network. This tutorial starts from a tree file, compares the
+layouts that matter most, and ends with a gallery of all twelve.
+
+## Read your own tree
+
+`taijiread_tree()` reads a tree file and works out the format from its
+contents. The package ships the codeml tree from
+[Draw your first tree](taijitree.html) as a plain Newick file, so let's read
+that one.
+
+```{r}
+#| label: read
+library(taijitree)
+
+path <- system.file(
+  "extdata",
+  "codeml_tree.nwk",
+  package = "taijitree"
+)
+tree <- taijiread_tree(path)
+tree
+```
+
+The result is an ordinary `phylo` object from the ape package. Use your own
+file path in place of `path`. Newick, NEXUS, NHX, phyloXML and jplace files
+are recognised, and so is the output of BEAST, IQ-TREE, RAxML, MrBayes, PAML
+and several other programs. When the detection guesses wrong, name the
+format: `taijiread_tree(path, format = "nexus")`.
+
+Already have a tree in R? `taijitree()` takes a `phylo` object from ape and a
+`treedata` object from treeio directly, so a tree read with
+`ape::read.tree()` or `treeio::read.beast()` needs no conversion.
+
+```{r}
+#| label: phylo
+#| fig-width: 2.8
+#| fig-height: 2.4
+tree |>
+  taijitree() |>
+  add_tree() |>
+  add_tip_labels()
+```
+
+The plain Newick file has the topology and the branch lengths but none of
+the codeml estimates, so there is nothing to colour by yet.
+
+## Rectangular, circular, fan or unrooted
+
+Each layout has its own `add_*_tree()` function. Here are four of them on the
+same tree, with nothing else changed.
+
+```{r}
+#| label: four-layouts
+#| layout-ncol: 2
+#| fig-width: 2.6
+#| fig-height: 2.4
+p <- taijitree(
+  tree,
+  verbose = FALSE
+)
+
+p |> add_tree() |> add_tip_labels()
+p |> add_circular_tree() |> add_tip_labels()
+p |> add_fan_tree(open_angle = 120) |> add_tip_labels()
+p |> add_equal_angle_tree() |> add_tip_labels()
+```
+
+`verbose = FALSE` keeps `taijitree()` quiet when the object is stored for
+later use.
+
+The **rectangular** tree (top left) is the easiest to read. Labels sit in one
+straight column and branch lengths can be compared along a single axis.
+Choose it when people need to read every tip name.
+
+The **circular** tree (top right) wraps the same column of tips around a
+circle. It packs many tips into a square figure, which is why large trees
+are so often drawn this way. The price is rotated labels, and less room near
+the centre: tips N and K split off right at the root on short branches, so
+their labels crowd each other.
+
+The **fan** (bottom left) is a circle with a gap. `open_angle` sets the size
+of the gap in degrees, and the gap is a handy place for a legend or a scale.
+
+The **unrooted** equal-angle tree (bottom right) ignores the position of the
+root and spreads the branches evenly in all directions. Use it when the root
+is unknown or irrelevant and the question is which groups separate from
+which.
+
+## Large trees
+
+Fifteen labels fit nicely. Fifteen hundred call for a different plan. The
+tree of life example has 1,500 tips and a `domain` annotation for each of
+them.
+
+```{r}
+#| label: big-tree
+#| layout-ncol: 2
+#| fig-width: 3.2
+#| fig-height: 3.2
+domain_colours <- c(
+  Archaea = "#E69F00",
+  Archaeplastida = "#009E73",
+  Bacteria = "#0072B2",
+  Eukaryota = "#CC79A7"
+)
+
+life <- taijitree(
+  taiji_example_life_tree,
+  width = 70,
+  height = 70,
+  verbose = FALSE
+)
+
+life |>
+  add_tree(
+    color = domain,
+    palette = domain_colours,
+    linewidth = 0.2,
+    internal_dominant_color = TRUE
+  ) |>
+  adjust_legend_position("none")
+
+life |>
+  add_circular_tree(
+    color = domain,
+    palette = domain_colours,
+    linewidth = 0.2,
+    internal_dominant_color = TRUE
+  ) |>
+  adjust_legend_position("none")
+```
+
+Bacteria are blue, Archaea orange, Eukaryota pink and the few
+Archaeplastida green. The legends are switched off so that both trees get
+the full width. Only the tips carry a domain, so `internal_dominant_color = TRUE` colours
+each internal branch by the most common domain among the tips below it. This
+is a display choice, not an inference about ancestors.
+
+In the rectangular layout every tip gets less than 0.05 mm of height and the
+deep splits are squeezed against the left edge. The circular layout gives
+the tips a circumference instead of a side, about three times more room, and
+the four groups become easy to see.
+
+## Branch lengths or a cladogram
+
+By default the horizontal position of each node is its distance from the
+root, the sum of the branch lengths along the way. In the codeml tree a
+branch length is the expected number of nucleotide substitutions per codon.
+`add_scale_bar()` adds a bar that translates distance on the page back into
+those units.
+
+```{r}
+#| label: scale-bar
+#| fig-width: 2.8
+#| fig-height: 2.6
+p |>
+  add_tree() |>
+  add_tip_labels() |>
+  add_scale_bar(
+    length = 0.05,
+    unit = "substitutions/codon"
+  )
+```
+
+With `branch.length = "none"` every branch gets the same length and only the
+branching order is drawn. This is a cladogram. Tips line up in a column
+because they are all the same number of steps from the root, which here says
+nothing about how much they have changed.
+
+```{r}
+#| label: cladogram
+#| fig-width: 2.8
+#| fig-height: 2.4
+tree |>
+  taijitree(branch.length = "none") |>
+  add_tree() |>
+  add_tip_labels()
+```
+
+A cladogram helps when a few very long branches squash the rest of the tree,
+as they do around tips N and K. Keep the original lengths whenever the
+amount of change matters to the story.
+
+## All twelve layouts
+
+The gallery below uses a 40-tip random tree. Every layout function takes the
+same arguments as `add_tree()`, so anything you learn on one of them carries
+over. Click a name to open its reference page.
+
+```{r}
+#| label: gallery-tree
+gallery <- taijiread_tree(
+  system.file("extdata", "example_tree.nwk", package = "taijitree")
+)
+gallery <- ape::keep.tip(
+  gallery,
+  gallery$tip.label[1:40]
+)
+g <- taijitree(
+  gallery,
+  width = 36,
+  height = 36,
+  verbose = FALSE
+)
+```
+
+```{r}
+#| label: gallery
+#| echo: false
+#| layout-ncol: 4
+#| fig-width: 1.5
+#| fig-height: 1.5
+#| fig-cap:
+#|   - "[add_tree()](../reference/add_tree.html)"
+#|   - "[add_slanted_tree()](../reference/add_slanted_tree.html)"
+#|   - "[add_ellipse_tree()](../reference/add_ellipse_tree.html)"
+#|   - "[add_roundrect_tree()](../reference/add_roundrect_tree.html)"
+#|   - "[add_dendrogram_tree()](../reference/add_dendrogram_tree.html)"
+#|   - "[add_circular_tree()](../reference/add_circular_tree.html)"
+#|   - "[add_fan_tree()](../reference/add_fan_tree.html)"
+#|   - "[add_radial_tree()](../reference/add_radial_tree.html)"
+#|   - "[add_inward_circular_tree()](../reference/add_inward_circular_tree.html)"
+#|   - "[add_equal_angle_tree()](../reference/add_equal_angle_tree.html)"
+#|   - "[add_ape_tree()](../reference/add_ape_tree.html)"
+#|   - "[add_daylight_tree()](../reference/add_daylight_tree.html)"
+g |> add_tree()
+g |> add_slanted_tree()
+g |> add_ellipse_tree()
+g |> add_roundrect_tree()
+g |> add_dendrogram_tree()
+g |> add_circular_tree()
+g |> add_fan_tree()
+g |> add_radial_tree()
+g |> add_inward_circular_tree()
+g |> add_equal_angle_tree()
+g |> add_ape_tree()
+g |> add_daylight_tree()
+```
+
+The first row keeps the root on the left (or at the top, for the
+dendrogram) and changes only the shape of the connecting lines. The second
+row bends the tree around a centre. `add_inward_circular_tree()` turns it
+inside out, with the root on the outer ring and the tips pointing inwards.
+The last row holds the three unrooted layouts, which differ in how they
+spread the branches to avoid overlaps.
+
+In the unrooted layouts distance from the root is no longer a coordinate,
+so reference grids, time axes and node age bars are not available there.
+
+## Next
+
+[Make a tree easier to read](readable-trees.html) works on labels, branch
+style and figure size until the tree is ready for a paper.

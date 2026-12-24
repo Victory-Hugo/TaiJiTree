@@ -29,3 +29,16 @@ Run `Rscript data-raw/build-example-trees.R` at the source root to regenerate th
 | --- | --- |
 | `bac120_r232.tree.gz` | `58a23a44a2c51b0f69f58e2484aed437` |
 | `bac120_taxonomy_r232.tsv.gz` | `807e3221f5553142eb0544ce3247d079` |
+
+## Studio simulations and Codeml
+
+The default Studio tree and four tables are simulated together by
+`showcaseData()` (seed 2025). The sampling sites use real place coordinates
+with simulated observations and phylogeographic links from `mapexamples.js`.
+These project examples are distributed under the software MIT license.
+They are separate from the small testing fixture in extdata.
+
+The Studio Codeml files derive from PAML output in treeio's
+`extdata/PAML_Codeml/mlc`. Internal labels were removed and estimates were
+matched to the exported tree by descendant labels. Consult the original
+PAML and treeio distribution terms for reuse.

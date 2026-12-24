@@ -1,0 +1,464 @@
+---
+title: "Highlight clades and annotate nodes"
+vignette: >
+  %\VignetteIndexEntry{Highlight clades and annotate nodes}
+  %\VignetteEngine{quarto::html}
+  %\VignetteEncoding{UTF-8}
+---
+
+Sooner or later every tree figure needs to point at something: a clade, a
+well-supported split, a pair of tips. In TaiJiTree, internal nodes are
+addressed by their number, so we start by finding the right number.
+
+## Find a node
+
+Node numbers are easy to show on a small tree. `add_annotation_text()` writes
+any column at the nodes you select, and `filter_rows(!isTip)` keeps only the
+internal ones.
+
+```{r}
+#| label: numbers
+#| fig-width: 3
+#| fig-height: 2.6
+library(taijitree)
+
+p <- taijitree(
+  taiji_example_codeml_tree,
+  width = 55,
+  height = 55,
+  verbose = FALSE
+)
+
+p |>
+  add_tree(color = "grey40") |>
+  add_tip_labels() |>
+  add_annotation_text(
+    label = node,
+    data = filter_rows(!isTip),
+    fontsize = 5,
+    label_box = TRUE,
+    fill_color = "#FFF4D6"
+  )
+```
+
+Tips are numbered 1 to 15 and internal nodes 16 to 28, with 16 at the root.
+Say we are interested in the clade of C, E and O. In the figure, its common
+ancestor is node 22. The node table confirms it: E and O hang from node 23,
+and node 23 and C hang from node 22.
+
+```{r}
+#| label: check
+info <- node_info(p)
+info[info$node %in% c(7, 8, 9, 22, 23), c("node", "parent", "label", "isTip")]
+```
+
+Node numbers are a property of the tree as you loaded it. They do not change
+when you switch layouts or reorder branches, which is what makes them safe
+to use in code. The order of the tips on the page and the numbering are
+unrelated.
+
+## Highlight a clade
+
+Give the node number to `add_highlight()`. With `to_bottom = TRUE` the shading
+goes behind the branches.
+
+```{r}
+#| label: highlight
+#| fig-width: 3
+#| fig-height: 2.4
+p |>
+  add_tree() |>
+  add_tip_labels() |>
+  add_highlight(
+    node = 22,
+    fill_color = "#56B4E9",
+    alpha = 0.3,
+    to_bottom = TRUE
+  )
+```
+
+The shaded block covers the clade from its common ancestor out to the tips.
+
+## Four ways to mark the same clade
+
+Colour, shade, name or fold: each is one extra step in the pipe.
+
+```{r}
+#| label: four-ways
+#| layout-ncol: 2
+#| fig-width: 3.2
+#| fig-height: 2.4
+# Colour the branches
+p |>
+  add_tree() |>
+  add_tip_labels() |>
+  adjust_clade_color(
+    node = 22,
+    color = "#D55E00"
+  )
+
+# Shade the background
+p |>
+  add_tree() |>
+  add_tip_labels() |>
+  add_highlight(
+    node = 22,
+    fill_color = "#56B4E9",
+    alpha = 0.3,
+    to_bottom = TRUE
+  )
+
+# Name it with a bar
+p |>
+  add_tree() |>
+  add_tip_labels(label_margin = 15) |>
+  add_clade_label(
+    node = 22,
+    label = "Clade CEO",
+    align = TRUE,
+    bar_offset = 0.045,
+    label_offset = 0.008,
+    hjust = 0,
+    fontsize = 6
+  )
+
+# Fold it into a triangle
+p |>
+  add_tree(
+    collapse_nodes = 22,
+    collapse_fill_color = "#56B4E9"
+  ) |>
+  add_tip_labels()
+```
+
+A clade label needs room on the right, so the tip labels reserve a 15 mm
+margin with `label_margin`. `bar_offset` and `label_offset` are measured in
+branch-length units, and `hjust = 0` starts the text right after the bar.
+
+The folded clade in the last panel has not been removed. Its three tips are
+still in the tree, in `node_info()` and in any data you joined, and they come
+back as soon as you drop `collapse_nodes`. Folding only changes the drawing.
+To actually remove or extract part of a tree, see
+[Reroot, rotate and subset a tree](tree-editing.html).
+
+## Clades in a real tree
+
+On a larger tree nobody wants to read node numbers off the page. Look them
+up in the node table instead. In the GTDB bacteria tree, many internal nodes
+carry a label made of a support value and, sometimes, a taxon name.
+
+```{r}
+#| label: bacteria
+bac <- taijiread_tree(
+  system.file("extdata", "bacteria_tree.nwk", package = "taijitree")
+)
+meta <- read.csv(
+  system.file("extdata", "bacteria_metadata.csv", package = "taijitree")
+)
+
+major <- meta[!is.na(meta$major_phylum), ]
+bac6 <- ape::keep.tip(
+  bac,
+  major$label
+)
+
+x6 <- taijitree(
+  bac6,
+  width = 60,
+  height = 60,
+  verbose = FALSE
+) |>
+  add_extra_data(
+    major[c("label", "phylum")],
+    quiet = TRUE
+  )
+
+info <- node_info(x6)
+info[!info$isTip, c("node", "label")][1:6, ]
+```
+
+`bac6` keeps the 442 genomes of the six largest phyla. A label like
+`'100.0-p__Bacteroidota'` says that the split has a support value of 100 and
+that GTDB names the clade below it as the phylum Bacteroidota. A `grepl()`
+on the label finds the phylum nodes.
+
+```{r}
+#| label: phylum-nodes
+phyla <- info[grepl("p__", info$label), c("node", "label")]
+phyla
+```
+
+Four of the six phyla have a labelled node. Bacillota and Bacillota_A do
+not form a single labelled clade in this tree, so they are left out.
+
+```{r}
+#| label: highlight-phyla
+#| fig-width: 4.2
+#| fig-height: 3.8
+phylum_colours <- c(
+  Pseudomonadota  = "#3B6FB6",
+  Bacteroidota    = "#E3A33B",
+  Bacillota_A     = "#6AA66E",
+  Bacillota       = "#A6CF8C",
+  Actinomycetota  = "#C8553D",
+  Patescibacteria = "#8E7CC3"
+)
+
+x6 |>
+  add_circular_tree(
+    color = "grey30",
+    linewidth = 0.2
+  ) |>
+  add_highlight(
+    node = 445,
+    fill_color = phylum_colours[["Bacteroidota"]],
+    alpha = 0.25,
+    to_bottom = TRUE
+  ) |>
+  add_highlight(
+    node = 524,
+    fill_color = phylum_colours[["Pseudomonadota"]],
+    alpha = 0.25,
+    to_bottom = TRUE
+  ) |>
+  add_highlight(
+    node = 636,
+    fill_color = phylum_colours[["Patescibacteria"]],
+    alpha = 0.25,
+    to_bottom = TRUE
+  ) |>
+  add_highlight(
+    node = 680,
+    fill_color = phylum_colours[["Actinomycetota"]],
+    alpha = 0.25,
+    to_bottom = TRUE
+  ) |>
+  add_clade_label(
+    node = 445,
+    label = "Bacteroidota",
+    bar_color = phylum_colours[["Bacteroidota"]],
+    linewidth = 1,
+    bar_offset = 0.1,
+    label_offset = 0.1,
+    angle = "auto",
+    hjust = 0,
+    fontsize = 6.5
+  ) |>
+  add_clade_label(
+    node = 524,
+    label = "Pseudomonadota",
+    bar_color = phylum_colours[["Pseudomonadota"]],
+    linewidth = 1,
+    bar_offset = 0.1,
+    label_offset = 0.1,
+    angle = "auto",
+    hjust = 1,
+    fontsize = 6.5
+  ) |>
+  add_clade_label(
+    node = 636,
+    label = "Patescibacteria",
+    bar_color = phylum_colours[["Patescibacteria"]],
+    linewidth = 1,
+    bar_offset = 0.1,
+    label_offset = 0.1,
+    angle = "auto",
+    hjust = 1,
+    fontsize = 6.5
+  ) |>
+  add_clade_label(
+    node = 680,
+    label = "Actinomycetota",
+    bar_color = phylum_colours[["Actinomycetota"]],
+    linewidth = 1,
+    bar_offset = 0.1,
+    label_offset = 0.1,
+    angle = "auto",
+    hjust = 1,
+    fontsize = 6.5
+  )
+```
+
+With `angle = "auto"` the names follow the radius. Labels on the left half
+of the circle are flipped so they read left to right. They need
+`hjust = 1`, which anchors the end of the text at the bar, so the name
+grows outwards instead of across the bar. The phylum colours are the ones from
+[Colour the tree by data](colour-by-data.html), so readers who have seen
+one figure can read the next.
+
+## Show support values
+
+The support values are hidden inside the node labels. Pull them out into a
+table with one row per internal node.
+
+```{r}
+#| label: support-table
+internal <- info[!info$isTip, ]
+
+support <- data.frame(
+  node = internal$node,
+  support = as.numeric(sub("^'?([0-9.]+).*$", "\\1", internal$label))
+)
+
+head(support)
+```
+
+This is an internal node annotation table: the `node` column matches node
+numbers, not tip labels, and each value describes the split at that node.
+`add_extra_data()` recognises the `node` column on its own.
+
+Only well-supported splits get a mark. Here a support of 95 or more earns a
+dark point and everything else stays invisible.
+
+```{r}
+#| label: support-points
+#| fig-width: 4
+#| fig-height: 3.2
+support$strong <- ifelse(
+  support$support >= 95,
+  "95 or more",
+  "below 95"
+)
+
+x6 |>
+  add_extra_data(
+    support,
+    quiet = TRUE
+  ) |>
+  add_circular_tree(
+    color = phylum,
+    palette = phylum_colours,
+    linewidth = 0.25,
+    internal_dominant_color = TRUE
+  ) |>
+  add_node_points(
+    color = strong,
+    size = 0.6,
+    palette = c(
+      "95 or more" = "grey15",
+      "below 95"   = "transparent"
+    )
+  ) |>
+  adjust_legend_title(
+    "Support",
+    field = "strong"
+  )
+```
+
+Most deep splits are well supported, while many shallow ones within phyla
+are not. A transparent colour hides a category without removing it, which
+is why "below 95" still appears in the legend with an empty key.
+
+## Pie charts at nodes
+
+A pie chart at a node shows how something is split among categories. Pies
+need a table of their own, with one row per node and one column per
+category. The package ships such a table for its 120-tip example tree.
+Both the tree and the counts are simulated, made for demonstrations.
+
+```{r}
+#| label: pie-data
+example <- taijiread_tree(
+  system.file("extdata", "example_tree.nwk", package = "taijitree")
+)
+hosts <- read.csv(
+  system.file("extdata", "node_compositions.csv", package = "taijitree")
+)
+
+head(hosts)
+```
+
+Each row is an internal node and each count is the number of samples from
+that host in the clade below it. A pie shows the proportions within its
+row, so the pie at node 217 is 10/26 human, 7/26 bird, 8/26 pig and 1/26
+bat. The absolute counts are not visible in the pie unless you map them to
+its size with `size_by`.
+
+```{r}
+#| label: pies
+#| fig-width: 4
+#| fig-height: 3.2
+host_colours <- c(
+  human = "#E69F00",
+  bird  = "#56B4E9",
+  pig   = "#CC79A7",
+  bat   = "#009E73"
+)
+
+taijitree(
+  example,
+  width = 65,
+  height = 65,
+  verbose = FALSE
+) |>
+  add_circular_tree(
+    color = "grey50",
+    linewidth = 0.3
+  ) |>
+  add_node_pie(
+    hosts,
+    columns = c("human", "bird", "pig", "bat"),
+    size = 4,
+    palette = host_colours
+  ) |>
+  adjust_legend_title(
+    "Host",
+    field = "category"
+  )
+```
+
+## Connect two tips
+
+`add_link()` draws a curve between two tips or nodes of the same tree. Use
+it to point out a pair that the tree places far apart.
+
+```{r}
+#| label: link
+#| fig-width: 3
+#| fig-height: 2.4
+p |>
+  add_tree(color = "grey40") |>
+  add_tip_labels() |>
+  add_link(
+    begin = "K",
+    end = "M",
+    curve = 0.4,
+    color = "#D55E00",
+    linewidth = 0.6
+  )
+```
+
+Links between two different trees, or between a tree and a map, are the
+topic of [Compare two trees](tree-and-tree.html) and
+[Connect tips to a map](tree-and-map.html).
+
+## Mark the root
+
+The root has no branch of its own. `add_root_edge()` draws a short stem in
+front of it, and `add_root_point()` marks it, which helps when the root
+position is the point of the figure.
+
+```{r}
+#| label: root
+#| fig-width: 3
+#| fig-height: 2.4
+p |>
+  add_tree() |>
+  add_tip_labels() |>
+  add_root_edge(
+    rootedge = 0.05,
+    color = "grey40"
+  ) |>
+  add_root_point(
+    size = 2,
+    color = "#D55E00"
+  )
+```
+
+The stem has no length in the data. Its `rootedge` only sets how long it
+is drawn, in branch-length units.
+
+## Next
+
+[Show evolutionary time and uncertainty](time-trees.html) puts a time axis
+under a dated tree.

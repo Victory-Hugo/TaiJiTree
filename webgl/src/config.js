@@ -28,6 +28,9 @@ function tipPair(tree, v) {
   return [labelOf(tree, first), labelOf(tree, first + tree.tipCount[v] - 1)];
 }
 
+// Point and label layers whose `nodes` lists the only nodes they draw (R's data = filter_rows(...)).
+export const SUBSET_TYPES = ["tip_points", "node_points", "tip_labels", "node_labels"];
+
 function layerConfig(app, widget, layer) {
   const tree = app.tree;
   const ref = (v) => (widget ? idOf(tree, v) : tipPair(tree, v));
@@ -38,11 +41,12 @@ function layerConfig(app, widget, layer) {
   if (type === "clade_label") return { id, type, visible, params: { ...params, nodes: nodes.map(ref), hidden: !labelDrawable(tree, app.lay, nodes) } };
   if (type === "annotation_text") return { id, type, visible, params: { ...params, nodes: nodes.map(ref) } };
   if (type === "link") return { id, type, visible, params: { ...params, pairs: layer.params.pairs.map(([a, b]) => [ref(a), ref(b)]) } };
+  if (SUBSET_TYPES.includes(type) && nodes) return { id, type, visible, params: { ...params, nodes: nodes.map(ref) } };
   return { id, type, visible, params };
 }
 
 // `stable` writes node references as node ids (a project file), not as the tip pairs a file-based session uses.
-export function getConfig(app, { stable = false } = {}) {
+export function getConfig(app, { stable = false, portable = false } = {}) {
   const tree = app.tree;
   const { source } = app;
   const widget = stable || source.kind === "widget";
@@ -78,7 +82,7 @@ export function getConfig(app, { stable = false } = {}) {
     layers,
     branch: { colorBy: app.branchSpec ?? null, numeric: app.columnOf?.(app.branchSpec)?.kind === "num", continuous: app.branchSpec?.continuous !== false, color: st ? rgbaHex([...st]) : null },
     legend: { position: "right", titles: {}, hjust: 0, vjust: 0, titleStyle: null, hidden: [], shown: [], order: [], textSize: null, spacing: null, ...app.legend, crowded: crowdedFields(app.legends ?? []) },
-    joins: joinsConfig(app),
+    joins: joinsConfig(app, portable),
     ...localConfig(app, (v) => (widget ? idOf(tree, v) : tipPair(tree, v))),
     ...extraConfig(app),
   };
@@ -150,8 +154,9 @@ export function fieldRefs(app) {
 // The tables the field references read, in table order, each as one add_extra_data() call: its key, where R reads it
 // and the names its columns get in R. R renames a column that clashes with an earlier one with `suffix`; when ".extra"
 // would clash again a numbered suffix is written, so every joined column keeps one name.
-function joinsConfig(app) {
-  const used = new Set(fieldRefs(app).map((r) => r.data ?? null));
+function joinsConfig(app, portable) {
+  const refs = portable ? { branchSpec: app.branchSpec, layers: app.layers.filter(l => l.visible !== false), wedgeStyles: app.wedgeStyles } : app;
+  const used = new Set(fieldRefs(refs).map((r) => r.data ?? null));
   const existing = new Set([...TREE_COLUMNS, ...(app.meta?.columns.keys() ?? [])]);
   const out = [];
   for (const ds of app.extraData?.values() ?? []) {
@@ -269,6 +274,8 @@ export function resolveLayers(tree, source, cfg, current = []) {
     } else if (l.type === "link") {
       params.pairs = (params.pairs ?? []).map(([a, b]) => [resolve(a), resolve(b)]).filter(([a, b]) => a >= 0 && b >= 0);
       if (!params.pairs.length) continue;
+    } else if (SUBSET_TYPES.includes(l.type) && params.nodes) {
+      params.nodes = params.nodes.map(resolve).filter((v) => v >= 0);
     } else if (l.type === "annotation_text") {
       const nodes = (params.nodes ?? []).map(resolve);
       params.nodes = nodes.filter((v) => v >= 0);
@@ -284,7 +291,7 @@ export function resolveLayers(tree, source, cfg, current = []) {
 }
 
 // Re-rootings of a configuration that the workspace does not have yet are replayed on the loaded tree, then the rotations.
-function applyTopology(app, cfg) {
+export function applyTopology(app, cfg) {
   const want = cfg.source?.reroots ?? [];
   const have = app.source.reroots ?? [];
   const same = (x, y) => JSON.stringify(x) === JSON.stringify(y);
@@ -302,8 +309,14 @@ function applyTopology(app, cfg) {
         if (step.remove === "tip") app.removeTipLabels(step.tips, opts);
         else if (step.remove === "keep") app.keepTipLabels(step.tips, opts);
         else if (step.remove === "clade") {
-          const resolve = nodeResolver(app.tree, {});
-          app.removeClades(step.refs.map(resolve).filter((v) => v >= app.tree.n), opts);
+          const byTips = nodeResolver(app.tree, {});
+          const byId = nodeResolver(app.tree, { kind: "widget" });
+          const done = app.removeClades(step.refs.map((r) => (typeof r === "number" ? byId(r) : byTips(r))).filter((v) => v >= app.tree.n), opts);
+          // The edit log keeps node numbers as given, so the next run of the same code finds this step done.
+          if (done?.ok && step.refs.some((r) => typeof r === "number")) {
+            const log = app.source.reroots;
+            app.source = { ...app.source, reroots: [...log.slice(0, -1), { ...log.at(-1), refs: [...step.refs] }] };
+          }
         } else {
           const v = nodeResolver(app.tree, app.source)(step.ref);
           if (v >= 0) app.rerootAt(v, step);

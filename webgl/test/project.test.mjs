@@ -1,12 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseNewick, idOf, labelOf } from "../src/model.js";
+import { parseNewick, idOf, labelOf, treeFromPreorder } from "../src/model.js";
 import { parseTree, importedMeta } from "../src/treeimport.js";
 import { layoutY } from "../src/layout.js";
 import { defaultLayers, makeLayer } from "../src/layers.js";
 import { tableFromText } from "../src/meta.js";
 import { FULL_HEIGHT } from "../src/layout.js";
-import { captureProject, decodeJson, encodeJson, gunzipBytes, packProject, readProject, validateProject, PROJECT_FORMAT, PROJECT_VERSION, ProjectError } from "../src/project.js";
+import { captureProject, decodeJson, encodeJson, gunzipBytes, packProject, readProject, restoreProject, validateProject, PROJECT_FORMAT, PROJECT_VERSION, ProjectError } from "../src/project.js";
 
 const NEWICK = "(((a:1,b:1)x:1,(c:1,d:1)y:1)z:1,(e:1,f:1)w:1,g:2);";
 
@@ -198,4 +198,13 @@ test("版本 1 项目迁移：连接表的匹配列移到数据表上，meta 只
   assert.equal(p.meta, null);
   assert.equal("metaSource" in p, false);
   assert.deepEqual(p.datasets[0].joinOpts, { treeBy: "label", dataBy: "label", join: "left" });
+});
+
+test("reopening a project keeps the highest node number given so far", async () => {
+  const tree = treeFromPreorder({ parent: [-1, 0, 0, 2, 2], branch: [0, 1, 1, 1, 1], label: ["", "a", "", "b", "c"], id: [7, 1, 9, 3, 10], idMax: 12 });
+  const project = await readProject(await packProject(captureProject(appFor(tree))));
+  let loaded = null;
+  const app = { tree: null, cancelMotion() {}, loadTree(t) { loaded = t; throw new Error("stop"); } };
+  assert.throws(() => restoreProject(app, project), ProjectError);
+  assert.equal(loaded.idMax, 12);
 });

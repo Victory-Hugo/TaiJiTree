@@ -66,6 +66,34 @@ get_layout_size <- function(plots, units = c("mm", "cm", "in")) {
   list(units = units, max = c(width = overall_width, height = overall_height))
 }
 
+# A page given smaller than the plot (its panel, labels and legends) cuts the plot at the page edge; the page is kept as
+# given and the warning names the size the plot needs.
+check_page_size <- function(width, height, needed, units) {
+  # get_layout_size() adds 1 mm against edge clipping; a page that holds the plot without it is not short.
+  tol <- switch(units, mm = 1.5, cm = 0.15, `in` = 0.06)
+  short_w <- !is.na(width) && !is.na(needed[["width"]]) && width < needed[["width"]] - tol
+  short_h <- !is.na(height) && !is.na(needed[["height"]]) && height < needed[["height"]] - tol
+  if (!short_w && !short_h) return(invisible())
+  fmt <- function(v) format(round(v, if (units == "mm") 0 else 2), nsmall = 0)
+  page <- paste0(if (is.na(width)) "auto" else fmt(width), " x ", if (is.na(height)) "auto" else fmt(height))
+  hint <- c(if (short_w) paste0("width = ", fmt(ceiling(needed[["width"]] * 100) / 100)),
+            if (short_h) paste0("height = ", fmt(ceiling(needed[["height"]] * 100) / 100)))
+  warning("save_plot: the plot needs ", fmt(needed[["width"]]), " x ", fmt(needed[["height"]]), " ", units,
+          " but the page is ", page, " ", units, "; the part beyond the page is cut. Use ",
+          paste(hint, collapse = " and "), " or larger, leave the size unset to fit the plot, or make the ",
+          "panel or the labels smaller.", call. = FALSE)
+}
+
+# Arguments for the output device with the page background: `bg` when given, else the background the plot's theme
+# declares (adjust_tree_theme(bgcolor = )), else white, as a figure's page and TaiJiTree Studio's export.
+page_background <- function(dots, plot) {
+  if (is.null(dots$bg)) {
+    fill <- plot$theme$plot.background$fill
+    dots$bg <- if (is.null(fill) || (length(fill) == 1L && is.na(fill))) "white" else fill
+  }
+  dots
+}
+
 burst_filename <- function(filename, n) {
   digits <- ceiling(log10(n + 1))
   paste0(
@@ -90,7 +118,15 @@ burst_filename <- function(filename, n) {
 #' @param padding Fractional margin around automatically measured dimensions.
 #' @param multiple_files Whether to save a list of plots as separate PDF files.
 #' @param view_plot Whether to display the plot after saving.
-#' @param ... Additional graphics export arguments.
+#' @param ... Additional graphics export arguments, such as `bg` for the page
+#'   background.
+#'
+#' @details The page background is `bg` when given. Otherwise it is the
+#'   background set with [adjust_tree_theme()] or a figure's canvas, and white
+#'   when none is set. Use `bg = "transparent"` for a transparent image.
+#'
+#'   A `width` or `height` smaller than the plot cuts the plot at the page edge;
+#'   `save_plot()` keeps the page size and warns with the size the plot needs.
 #'
 #' @return `x`, invisibly.
 #'
@@ -136,6 +172,7 @@ save_plot <- function(x,
   plots <- to_ggplot_list(x)
 
   dimensions <- get_layout_size(plots, units)$max
+  check_page_size(width, height, dimensions, units)
   if (is.na(width)) {
     width <- dimensions[["width"]] * (1 + padding)
   }
@@ -143,15 +180,15 @@ save_plot <- function(x,
     height <- dimensions[["height"]] * (1 + padding)
   }
 
+  dots <- list(...)
   if (length(plots) == 1) {
-    ggplot2::ggsave(
+    do.call(ggplot2::ggsave, c(list(
       plot = plots[[1]],
       filename = filename,
       width = width,
       height = height,
-      units = units,
-      ...
-    )
+      units = units
+    ), page_background(dots, plots[[1]])))
     message("save_plot: saved to ", filename)
   } else {
     if (toupper(tools::file_ext(filename)) == "PDF" && !multiple_files) {
@@ -160,7 +197,8 @@ save_plot <- function(x,
       grDevices::pdf(
         file = filename,
         width = width / unit_factor,
-        height = height / unit_factor
+        height = height / unit_factor,
+        bg = page_background(dots, plots[[1]])$bg
       )
       invisible(lapply(plots, print))
       grDevices::dev.off()
@@ -169,14 +207,13 @@ save_plot <- function(x,
       filenames <- burst_filename(filename, length(plots))
       Map(
         function(p, f) {
-          ggplot2::ggsave(
+          do.call(ggplot2::ggsave, c(list(
             plot = p,
             filename = f,
             width = width,
             height = height,
-            units = units,
-            ...
-          )
+            units = units
+          ), page_background(dots, p)))
         },
         plots, filenames
       )

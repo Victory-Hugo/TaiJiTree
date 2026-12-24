@@ -64,3 +64,27 @@ test("export layout outside the figure is neither clamped nor cut", () => {
   assert.deepEqual(lay.overflow, [0, 0]);
   assert.ok(lay.box.x > bounds[2]);
 });
+
+for (const position of ["bottom", "top"]) {
+  test(`上下图例不超出画布宽度：项目换行、标题按空格换行，保留全部项目与文字：${position}`, () => {
+    const many = { kind: "discrete", title: "A rather long legend title for the groups", items: Array.from({ length: 9 }, (_, i) => ({ label: `Category number ${i + 1}`, rgba: [100, 120, 140, 255] })) };
+    const rate = { kind: "continuous", title: "val", ramp: Array.from({ length: 10 }, () => [100, 120, 140, 255]), lo: 0, hi: 1 };
+    for (const W of [190, 300, 450, 2000]) {
+      const lay = layoutLegends([rate, many], { position }, W, 400, measure, true, [0, 0, W, 400]);
+      const b = lay.box;
+      assert.ok(b.w <= W + 1e-6, `W=${W} box=${b.w}`);
+      for (const t of lay.texts) {
+        const width = measure(t.s, t.size);
+        const x0 = t.anchor === "center" ? t.x - width / 2 : t.anchor === "right" ? t.x - width : t.x;
+        assert.ok(x0 >= -1e-6 && x0 + width <= W + 1e-6, `W=${W} "${t.s}"`);
+      }
+      const words = lay.texts.filter((t) => t.bold).map((t) => t.s).join(" ");
+      assert.ok(words.includes("val"));
+      assert.equal(words.replace("val", "").trim().split(/\s+/).join(" "), many.title);
+      const labels = lay.texts.filter((t) => t.s.startsWith("Category number")).map((t) => t.s);
+      assert.deepEqual(labels, many.items.map((it) => it.label));
+    }
+    const wide = layoutLegends([many], { position }, 2000, 400, measure, true, [0, 0, 2000, 400]);
+    assert.equal(new Set(wide.rects.map((r) => r.y)).size, 1);
+  });
+}

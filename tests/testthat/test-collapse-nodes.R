@@ -43,7 +43,7 @@ test_that("collapse_nodes rejects invalid node sets", {
   expect_error(taijitree(tr) |> add_rectangular_tree(collapse_nodes = root),
                "internal, non-root")
   expect_error(taijitree(tr) |> add_rectangular_tree(collapse_nodes = 999L),
-               "internal, non-root")
+               "not a node number")
   expect_error(taijitree(tr) |> add_rectangular_tree(collapse_nodes = "a"),
                "vector of node numbers")
   inner <- as.integer(names(clade_sizes(tr)))

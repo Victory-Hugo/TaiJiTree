@@ -90,14 +90,26 @@ function titleFont(style) {
   return { size: style?.fontsize ? style.fontsize * PT_PX : TITLE_PX, bold: face.startsWith("bold"), italic: face.endsWith("italic"), color: style?.color ?? null };
 }
 
-function blockOf(lg, vertical, measure, style, textPx = TEXT_PX, key = KEY, ncol = null) {
+// A title wider than `maxW` broken at spaces into lines that fit (a word longer than `maxW` keeps its own line).
+function titleLines(head, maxW, measure, tf) {
+  if (!(maxW > 0) || measure(head, tf.size, tf) <= maxW || !/\s/.test(head)) return [head];
+  const lines = [];
+  for (const word of head.split(/\s+/).filter(Boolean)) {
+    const next = lines.length ? `${lines.at(-1)} ${word}` : word;
+    if (lines.length && measure(next, tf.size, tf) <= maxW) lines[lines.length - 1] = next;
+    else lines.push(word);
+  }
+  return lines;
+}
+
+function blockOf(lg, vertical, measure, style, textPx = TEXT_PX, key = KEY, ncol = null, maxW = 0) {
   const rects = [];
   const texts = [];
-  const head = lg.title;
   const tf = titleFont(style);
-  texts.push({ x: 0, y: tf.size / 2, s: head, size: tf.size, bold: tf.bold, italic: tf.italic, color: tf.color });
-  let w = measure(head, tf.size, tf);
-  let h = tf.size + GAP;
+  const lines = titleLines(lg.title, maxW, measure, tf);
+  lines.forEach((s, i) => texts.push({ x: 0, y: tf.size / 2 + i * tf.size, s, size: tf.size, bold: tf.bold, italic: tf.italic, color: tf.color }));
+  let w = Math.max(...lines.map((s) => measure(s, tf.size, tf)));
+  let h = lines.length * tf.size + GAP;
   if (lg.kind === "size") {
     const circles = [];
     const big = Math.max(key, textPx, ...lg.items.map((it) => it.px));
@@ -183,7 +195,16 @@ export function layoutLegends(all, { position = "right", hjust = 0, vjust = 0, t
   const key = keySize ? keySize * PT_PX : KEY;
   const corner = LEGEND_CORNERS.includes(position);
   const vertical = direction ? direction === "vertical" : position === "left" || position === "right" || corner;
+  // Above or below the plot a legend wider than the plot wraps its items into as few rows as fit (as R's
+  // fit_legend_rows()), then its title onto more lines.
+  const room = Math.max(1, W - 2 * PAD);
   const blocks = legends.flatMap((lg) => {
+    if (!vertical && !ncol) {
+      let b = blockOf(lg, false, measure, titleStyle, textPx, key);
+      for (let cols = lg.kind === "discrete" ? lg.items.length - 1 : 0; b.w > room && cols >= 1; cols--) b = blockOf(lg, false, measure, titleStyle, textPx, key, cols);
+      if (b.w > room) b = blockOf(lg, false, measure, titleStyle, textPx, key, lg.kind === "discrete" ? 1 : null, room);
+      return [b];
+    }
     if (!vertical || lg.kind !== "discrete" || ncol) return [blockOf(lg, vertical, measure, titleStyle, textPx, key, ncol)];
     const rows = Math.max(1, Math.floor((H - 2 * PAD - titleFont(titleStyle).size - GAP) / (Math.max(key, textPx) + 2)));
     if (lg.items.length <= rows) return [blockOf(lg, vertical, measure, titleStyle, textPx, key)];

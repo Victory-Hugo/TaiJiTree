@@ -1,6 +1,6 @@
-import { idOf, labelOf } from "./model.js";
+import { idMaxOf, idOf, labelOf } from "./model.js";
 import { fromPreorder } from "./treeimport.js";
-import { getConfig, applyConfig, resolveLayers } from "./config.js";
+import { getConfig, applyConfig, resolveLayers, SUBSET_TYPES } from "./config.js";
 import { LAYER_TYPES, TREE_TYPE } from "./layers.js";
 import { checkRPlot, initWidgetApp, resetFigure, rplotOptions } from "./rplot.js";
 import { FIGURE_BASE_VERSION, FIGURE_VERSION, checkFigure, migrateFigure, normalizeLinkStyle } from "./figure.js";
@@ -164,7 +164,7 @@ function treeToPreorder(app) {
     label[o] = labelOf(t, v);
   });
   const attributes = t.attributes ? Object.fromEntries(Object.entries(t.attributes).map(([k, values]) => [k, order.map((v) => values[v] ?? null)])) : null;
-  return { order: "preorder", parent, branch, rank, ...(rot ? { rot } : {}), id, label, rootEdge: t.rootEdge ?? null, attributes, extra: t.importExtra ?? null };
+  return { order: "preorder", parent, branch, rank, ...(rot ? { rot } : {}), id, idMax: idMaxOf(t), label, rootEdge: t.rootEdge ?? null, attributes, extra: t.importExtra ?? null };
 }
 
 function datasetsOf(app) {
@@ -345,7 +345,7 @@ function checkConfig(config, ids, datasetIds) {
     if (!LAYER_TYPES[l.type]) fail("unknownLayer", { type: l.type });
     const p = l.params ?? {};
     if (l.type === "highlight" || l.type === "balance_highlight") node(p.node);
-    else if (l.type === "clade_label" || l.type === "annotation_text") (p.nodes ?? []).forEach(node);
+    else if (l.type === "clade_label" || l.type === "annotation_text" || SUBSET_TYPES.includes(l.type)) (p.nodes ?? []).forEach(node);
     else if (l.type === "link") (p.pairs ?? []).flat().forEach(node);
   }
   if (trees !== 1) fail("badConfig", { reason: "treeLayer" });
@@ -482,6 +482,7 @@ function buildTree(t) {
     branch: Array.from(t.branch, none),
     label: Array.from(t.label),
     id: Array.from(t.id),
+    idMax: t.idMax,
     rank: Array.from(t.rank),
     rot: t.rot ? Array.from(t.rot) : undefined,
     rootEdge: t.rootEdge,
@@ -551,6 +552,7 @@ function restoreRPlot(app, project) {
   try {
     resetFigure(app);
     initWidgetApp(app, project.plot.tree, rplotOptions(project.plot));
+    if (project.issues?.length) app.source.issues = project.issues;
     app.requestRender();
     app.updatePanel();
     app.emitChange();

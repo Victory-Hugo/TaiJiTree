@@ -110,7 +110,7 @@ is_d4 <- function(m) all(abs(abs(m) - round(abs(m))) < 1e-9)
 orient_layer <- function(layer, m, flips, along) {
   data <- layer$data
   if (!is.data.frame(data)) return(layer)
-  out <- ggplot2::ggproto(NULL, layer)
+  out <- ggproto_child(layer)
   mapping <- layer$mapping
   touched <- FALSE
   apply_pair <- function(ax, ay) {
@@ -178,12 +178,12 @@ orient_coord <- function(coord, m) {
   corners <- m %*% rbind(c(xl[1], xl[2], xl[1], xl[2]), c(yl[1], yl[1], yl[2], yl[2]))
   rx <- range(corners[1, ])
   ry <- range(corners[2, ])
-  if (inherits(coord, "CoordFixed")) {
+  if (inherits(coord, "CoordCartesian") && !is.null(coord$ratio)) {
     half <- max(diff(rx), diff(ry)) / 2
     rx <- mean(rx) + c(-half, half)
     ry <- mean(ry) + c(-half, half)
   }
-  ggplot2::ggproto(NULL, coord, limits = list(x = rx, y = ry))
+  ggproto_child(coord, limits = list(x = rx, y = ry))
 }
 
 # ggplot used for drawing: layers are transformed by `$view_rotation`; the scale bar is regenerated at its corner in the transformed view.
@@ -264,12 +264,41 @@ regenerate_scale_bars <- function(x, plot, m) {
 }
 
 with_data <- function(layer, data) {
-  out <- ggplot2::ggproto(NULL, layer)
+  out <- ggproto_child(layer)
   out$data <- data
   out
 }
 
 # ggplot for output: equal to `$plot` when no rotation or mirroring is set.
 taijitree_plot <- function(x) {
-  clear_transparent_layers(if (is.null(x$view_rotation)) x$plot else orient_plot(x))
+  plot <- if (is.null(x$view_rotation)) x$plot else orient_plot(x)
+  clear_transparent_layers(fit_legend_rows(fit_text_margins(fit_isometric_aspect(plot, x), x)))
+}
+
+# With a panel of set width and height, ggplot2 cannot keep the aspect of coord_fixed(), so equal-aspect layouts would be
+# stretched to the panel. The coordinate range is widened about its centre to the panel's aspect, so a data unit has the
+# same physical length along x and y.
+fit_isometric_aspect <- function(plot, x) {
+  coord <- plot$coordinates
+  w <- x$width
+  h <- x$height
+  if (!x$layout %in% .isometric_layouts() || !inherits(coord, "CoordCartesian") || is.null(coord$ratio) ||
+      !is.numeric(w) || !is.numeric(h) || is.na(w) || is.na(h) || w <= 0 || h <= 0) {
+    return(plot)
+  }
+  xl <- coord$limits$x
+  yl <- coord$limits$y
+  if (is.null(xl) || is.null(yl) || any(!is.finite(c(xl, yl)))) return(plot)
+  ratio <- coord$ratio %||% 1
+  sx <- diff(xl)
+  sy <- diff(yl) * ratio
+  target <- w / h
+  if (sx <= 0 || sy <= 0 || abs(sx / sy - target) < 1e-9) return(plot)
+  if (sx / sy < target) {
+    xl <- mean(xl) + c(-1, 1) * sy * target / 2
+  } else {
+    yl <- mean(yl) + c(-1, 1) * sx / target / ratio / 2
+  }
+  plot$coordinates <- ggproto_child(coord, limits = list(x = xl, y = yl))
+  plot
 }

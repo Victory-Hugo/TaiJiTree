@@ -9,6 +9,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import assert from "node:assert/strict";
 import { generate } from "../tools/trees.mjs";
 
+const started = performance.now();
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const exe = ["chromium_headless_shell-1217/chrome-headless-shell-linux64/chrome-headless-shell", "chromium_headless_shell-1208/chrome-headless-shell-linux64/chrome-headless-shell"].map((p) => join(homedir(), ".cache/ms-playwright", p)).find(existsSync);
 const browser = await chromium.launch({ executablePath: process.env.CHROME || exe, args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
@@ -81,9 +82,16 @@ await page.evaluate(() => {
     },
     labels: () => Array.from({ length: a.tree.n }, (_, v) => lab(a.tree, v)).sort(),
     // Structure of the tree arrays and, for the straight layouts, a segment for every branch.
+    rememberTips() {
+      const t = a.tree;
+      this.tipIds = new Map(Array.from({ length: t.n }, (_, i) => [lab(t, i), t.nodeId?.[i] ?? i + 1]));
+    },
     check() {
       const t = a.tree;
       const bad = [];
+      for (let v = 0; v < t.n; v++) {
+        if (this.tipIds.get(lab(t, v)) !== (t.nodeId?.[v] ?? v + 1)) bad.push(`tip ID ${v}`);
+      }
       if (t.root !== t.n) bad.push("root index");
       for (let v = 0; v < t.N; v++) {
         if (v === t.root) continue;
@@ -131,7 +139,20 @@ await page.evaluate(() => {
       const g = o.getContext("2d");
       g.drawImage(a.canvas, 0, 0);
       g.drawImage(a.overlay, 0, 0, o.width, o.height);
-      return Array.from(g.getImageData(0, 0, o.width, o.height).data);
+      return g.getImageData(0, 0, o.width, o.height);
+    },
+    // Compare both full buffers here to avoid serializing millions of channel values per frame.
+    comparePixels() {
+      const A = this.reference;
+      const B = this.canvasPixels();
+      this.reference = null;
+      if (A.width !== B.width || A.height !== B.height) throw Error("Canvas dimensions changed");
+      const a = A.data, b = B.data;
+      let n = 0;
+      for (let i = 0; i < a.length; i += 4) {
+        if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 60) n++;
+      }
+      return n;
     },
     collapsedTips: () => {
       const t = a.tree;
@@ -150,15 +171,17 @@ await page.evaluate(() => {
   };
 });
 
-const differing = (A, B) => {
-  let n = 0;
-  for (let i = 0; i < A.length; i += 4) if (Math.abs(A[i] - B[i]) + Math.abs(A[i + 1] - B[i + 1]) + Math.abs(A[i + 2] - B[i + 2]) > 60) n++;
-  return n;
-};
 const frame = () => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
 
 let rendered = 0;
 async function scenario(n, seed, layout, steps, zoom, { collapse = false } = {}) {
+  const ms = { setup: 0, edit: 0, checks: 0, snapshot: 0, reload: 0, compare: 0, replay: 0 };
+  let stamp = performance.now();
+  const mark = key => {
+    const now = performance.now();
+    ms[key] += Math.round(now - stamp);
+    stamp = now;
+  };
   const tag = `${n} tips seed ${seed} ${layout} zoom ${zoom}`;
   await page.evaluate(([nw]) => window.taijitree.load(nw), [generate("random", n, seed)]);
   await settle();
@@ -167,6 +190,7 @@ async function scenario(n, seed, layout, steps, zoom, { collapse = false } = {})
     window.__zoom = z;
   }, [layout, zoom]);
   await settle();
+  await page.evaluate(() => window.rr.rememberTips());
   const before = await page.evaluate(() => ({ labels: window.rr.labels(), pairs: window.rr.pairs(400) }));
   if (collapse) {
     await page.evaluate(() => {
@@ -180,6 +204,7 @@ async function scenario(n, seed, layout, steps, zoom, { collapse = false } = {})
     });
     await settle();
   }
+  mark("setup");
   for (const [i, step] of steps.entries()) {
     const ok = await page.evaluate(([step]) => {
       const a = window.taijitree;
@@ -197,6 +222,7 @@ async function scenario(n, seed, layout, steps, zoom, { collapse = false } = {})
       return false;
     }, [step]);
     await settle();
+    mark("edit");
     const ctx = `${tag} step ${i} ${JSON.stringify(step)}`;
     if (step.op === "reroot") assert.equal(ok, true, `${ctx}: re-rooted`);
     const state = await page.evaluate(() => ({ labels: window.rr.labels(), pairs: window.rr.pairs(400), bad: window.rr.check() }));
@@ -204,9 +230,11 @@ async function scenario(n, seed, layout, steps, zoom, { collapse = false } = {})
     assert.deepEqual(state.labels, before.labels, `${ctx}: no tip lost or renamed`);
     assert.deepEqual(Object.keys(state.pairs).sort(), Object.keys(before.pairs).sort(), `${ctx}: same tip pairs`);
     for (const [k, d] of Object.entries(before.pairs)) assert.ok(Math.abs(state.pairs[k] - d) < 2e-3 * Math.max(1, d), `${ctx}: distance ${k} ${state.pairs[k]} vs ${d}`);
+    mark("checks");
     // pixels against a fresh load of the same tree
     const { nw, collapsedList } = await page.evaluate(() => ({ nw: window.rr.newick(), collapsedList: window.rr.collapsedTips() }));
-    const A = await page.evaluate(() => window.rr.canvasPixels());
+    await page.evaluate(() => { window.rr.reference = window.rr.canvasPixels(); });
+    mark("snapshot");
     await page.evaluate(([nw]) => window.taijitree.load(nw), [nw]);
     await settle();
     await page.evaluate(([l, c]) => {
@@ -215,8 +243,10 @@ async function scenario(n, seed, layout, steps, zoom, { collapse = false } = {})
     }, [layout, collapsedList]);
     await settle();
     await frame();
-    const B = await page.evaluate(() => window.rr.canvasPixels());
-    assert.equal(differing(A, B), 0, `${ctx}: drawn like a fresh load`);
+    mark("reload");
+    const differing = await page.evaluate(() => window.rr.comparePixels());
+    mark("compare");
+    assert.equal(differing, 0, `${ctx}: drawn like a fresh load`);
     rendered++;
     // go back to the edited state for the next step by replaying the steps so far
     if (i < steps.length - 1) {
@@ -255,7 +285,9 @@ async function scenario(n, seed, layout, steps, zoom, { collapse = false } = {})
         await settle();
       }
     }
+    mark("replay");
   }
+  console.log(JSON.stringify({ tag, collapse, frames: steps.length, ms }));
 }
 
 const SEQUENCE = [
@@ -281,6 +313,7 @@ await scenario(2000, 4, "ape", SEQUENCE.slice(0, 2), 1);
 await scenario(100000, 2, "rectangular", SEQUENCE.slice(0, 2), 1);
 await scenario(100000, 2, "rectangular", SEQUENCE.slice(1, 2), 200);
 await scenario(100000, 2, "circular", SEQUENCE.slice(0, 2), 1);
+const colourStart = performance.now();
 // Mapped branch colours: the new root and the node added on a branch take their colours from the mapping, so the
 // connecting lines of every node stay visible (no transparent node colour), also through undo, redo and reset.
 for (const [n, branchColor] of [[300, { field: "rate" }]]) {
@@ -316,6 +349,7 @@ for (const [n, branchColor] of [[300, { field: "rate" }]]) {
     assert.deepEqual(await clear(), [], `mapped colours after ${JSON.stringify(step)}`);
   }
 }
+console.log(JSON.stringify({ mappedMs: Math.round(performance.now() - colourStart), totalMs: Math.round(performance.now() - started) }));
 assert.deepEqual(errors, []);
 await browser.close();
 console.log(`e2e-reroot-render ok：${rendered} 次重新定根后的树数组、分支连续性、末端标签与两两距离不变，画面与重新载入逐像素一致`);

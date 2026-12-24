@@ -662,7 +662,8 @@ export function fullTreeView(app, policy = "auto", shape = "layout") {
   for (const layer of labelLayers) {
     const style = app.textStyle(layer.params);
     const spec = policy === "off" ? null : policy === "all" ? { size: labelPx(style, pitch), step: 1 } : labelLayout(style, pitch);
-    labelSets.set(layer.id, { spec, tips: spec ? Int32Array.from(shown.filter((t) => t % spec.step === 0)) : new Int32Array(0) });
+    const only = layer.params.nodes ? new Set(layer.params.nodes) : null;
+    labelSets.set(layer.id, { spec, tips: spec ? Int32Array.from(shown.filter((t) => t % spec.step === 0 && (!only || only.has(t)))) : new Int32Array(0) });
   }
   const first = labelLayers.length && policy !== "off" ? labelSets.get(labelLayers[0].id) : null;
   const spec = first?.spec ?? null;

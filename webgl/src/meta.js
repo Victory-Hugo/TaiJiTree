@@ -273,9 +273,10 @@ export function metaFromPayload(tree, payload) {
       columns.set(name, { kind: "num", num });
     } else {
       const str = new Array(N).fill(null);
+      const literal = new Set([].concat(c.literalNA ?? []));
       for (let v = 0; v < N; v++) {
         const x = at(v);
-        if (x != null && x !== "NA") str[v] = String(x);
+        if (x != null && (x !== "NA" || literal.has(idOf(tree, v)))) str[v] = String(x);
       }
       columns.set(name, { kind: "cat", str, levels: c.levels ? (Array.isArray(c.levels) ? c.levels : [c.levels]) : undefined });
     }

@@ -3,13 +3,15 @@ import { labelPx, labelLayout, colorOf, GG_PT, MAX_LABELS } from "./styles.js";
 import { tipLocalColors } from "./localstyle.js";
 import { inheritedLabels } from "./layers.js";
 import { LINETYPES, linetypeName } from "./linetypes.js";
-import { LINEWIDTH_PX } from "./annotations.js";
+import { LINEWIDTH_PX, cladeLabelJust } from "./annotations.js";
 import { drawAxis } from "./theme.js";
 import { drawExtra2d } from "./extra.js";
 import { drawScaleGrid } from "./scalegrid.js";
 import { drawScaleBar } from "./scalebar.js";
 import { fontCss } from "./fonts.js";
 import { flipPose, relativeFlips } from "./orient.js";
+
+const CLADE_LABEL_GAP_PX = 96 / 25.4;
 
 export { LINETYPES, LINETYPE_NAMES, linetypeName } from "./linetypes.js";
 
@@ -85,7 +87,7 @@ export function drawStyledText(ctx, text, x, y, size, hjust, vjust, st, foregrou
 }
 
 // Per-node text: all nodes when full, otherwise only nodes in the viewport, limited in number.
-function drawNodeTexts(app, ctx, v, full, layerStyle, from, to, textOf, pointOf, hjust, vjust) {
+function drawNodeTexts(app, ctx, v, full, layerStyle, from, to, textOf, pointOf, hjust, vjust, only = null) {
   const { scene, lay } = app;
   const st = app.textStyle(layerStyle);
   const size = labelPx(st, scene.spacing(v));
@@ -98,7 +100,7 @@ function drawNodeTexts(app, ctx, v, full, layerStyle, from, to, textOf, pointOf,
   if (fy) vjust = 1 - vjust;
   let drawn = 0;
   for (let n = from; n < to; n++) {
-    if (lay.hidden[n]) continue;
+    if (lay.hidden[n] || (only && !only.has(n))) continue;
     const p = pointOf(n);
     if (!p) continue;
     const px = v.screenX(p[0]);
@@ -147,6 +149,14 @@ function drawTipPointLines(app, ctx, v, full, layer) {
   strokeGroups(ctx, groups, strokePx(app, pl.linewidth), dash, "butt");
 }
 
+// The nodes a point or label layer draws when it draws only some (R's data = filter_rows(...)), else null.
+const subsets = new WeakMap();
+function drawnNodes(st) {
+  if (!st.nodes) return null;
+  if (!subsets.has(st.nodes)) subsets.set(st.nodes, new Set(st.nodes));
+  return subsets.get(st.nodes);
+}
+
 function drawNodeLabels(app, ctx, v, full, nl) {
   const { tree, scene } = app;
   const { n, N } = tree;
@@ -155,7 +165,7 @@ function drawNodeLabels(app, ctx, v, full, nl) {
     const l = labelOf(tree, u);
     return l !== "" ? l : String(idOf(tree, u));
   };
-  drawNodeTexts(app, ctx, v, full, nl, n, N, text, (u) => scene.point(u), nl.hjust, nl.vjust ?? 0.5);
+  drawNodeTexts(app, ctx, v, full, nl, n, N, text, (u) => scene.point(u), nl.hjust, nl.vjust ?? 0.5, drawnNodes(nl));
 }
 
 function drawBranchLengths(app, ctx, v, full, bl) {
@@ -261,8 +271,9 @@ function drawTipLabels(app, ctx, v, full, layer) {
       ctx.fillText(s, x, y + dy);
     }
   };
+  const only = drawnNodes(layer.params);
   for (const t of full ? set.tips : scene.tipsInView(v, scene.name === "ape" ? 400 : MAX_LABELS * spec.step)) {
-    if (t % spec.step) continue;
+    if (t % spec.step || (only && !only.has(t))) continue;
     const [px, py, angle, align, flipped] = scene.tipLabel(t, v, style.align);
     if (local) ctx.fillStyle = local[t] ?? (style.mapped ? colorOf(style, t) : fillBase);
     else if (style.mapped) ctx.fillStyle = colorOf(style, t);
@@ -297,13 +308,16 @@ function drawCladeText(app, ctx, dpr, v, full, layer) {
     ctx.rotate((-a.angle * Math.PI) / 180);
     ctx.font = fontCss(st, size);
     const w = ctx.measureText(a.label).width;
-    const x0 = -a.hjust * w;
+    const out = a.out ? [v.screenX(a.x + a.out[0]) - px, v.screenY(a.y + a.out[1]) - py] : [1, 0];
+    const just = cladeLabelJust(a, out, w, size, CLADE_LABEL_GAP_PX);
+    const x0 = -just.hjust * w;
+    const y0 = (just.vjust - 0.5) * size;
     if (a.box) {
       ctx.fillStyle = `rgba(${a.box[0]},${a.box[1]},${a.box[2]},${a.box[3] / 255})`;
-      ctx.fillRect(x0 - 3, -size / 2 - 2, w + 6, size + 4);
+      ctx.fillRect(x0 - 3, y0 - size / 2 - 2, w + 6, size + 4);
     }
     ctx.fillStyle = `rgba(${st.colorRgba[0]},${st.colorRgba[1]},${st.colorRgba[2]},${st.colorRgba[3] / 255})`;
-    ctx.fillText(a.label, x0, 0);
+    ctx.fillText(a.label, x0, y0);
   }
   ctx.restore();
 }

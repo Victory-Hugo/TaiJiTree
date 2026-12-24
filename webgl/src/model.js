@@ -142,7 +142,7 @@ function annotationValue(raw) {
   return scalarValue(raw);
 }
 
-export function treeFromPreorder({ parent, branch, label, id, rootEdge = null }) {
+export function treeFromPreorder({ parent, branch, label, id, rootEdge = null, idMax = null }) {
   const N = parent.length;
   if (!N || parent[0] !== -1 || branch.length !== N || label.length !== N || id && (id.length !== N || new Set(id).size !== N)) throw new Error("Invalid preorder tree arrays");
   if (branch.some(b => b != null && !Number.isFinite(b))) throw new Error("Invalid branch length");
@@ -155,6 +155,7 @@ export function treeFromPreorder({ parent, branch, label, id, rootEdge = null })
   for (let i = 0; i < N; i++) tipFlag[i] = !hasChild[i];
   const tree = assemble(Array.from(parent), Array.from(branch, (b) => (b === null ? NaN : b)), Array.from(label), tipFlag, id ?? null);
   tree.rootEdge = rootEdge > 0 ? rootEdge : null;
+  if (Number.isInteger(idMax) && idMax > 0) tree.idMax = Math.max(idMax, idMaxOf(tree));
   return tree;
 }
 
@@ -368,6 +369,7 @@ export function reorderTree(tree, mode) {
   });
   const next = assemble(par, blen, lab, flag, ids);
   next.rootEdge = tree.rootEdge;
+  if (tree.idMax) next.idMax = tree.idMax;
   for (let old = 0; old < N; old++) next.rank[perm[old]] = tree.rank[old];
   if (tree.rot) {
     next.rot = new Int32Array(N);
@@ -423,8 +425,18 @@ export function packLabels(labels) {
   return { text: labels.join(""), off };
 }
 
+// Node numbers are those of the loaded tree and survive topology edits; a node an edit creates gets idMaxOf(tree) + 1 and a
+// number is never reused (R: R/node_ids.R). `idMax` is the highest number given so far.
 export function idOf(tree, v) {
   return tree.nodeId ? tree.nodeId[v] : v + 1;
+}
+
+export function idMaxOf(tree) {
+  if (tree.idMax) return tree.idMax;
+  if (!tree.nodeId) return tree.N;
+  let top = 0;
+  for (let v = 0; v < tree.N; v++) top = Math.max(top, tree.nodeId[v]);
+  return top;
 }
 
 export function labelOf(tree, v) {
@@ -465,8 +477,7 @@ export function randomNewick(nTips, seed = 1) {
 
 // ---- Topology edits (adjust_reroot(), adjust_prune()) ----
 // Both return the edited tree in its base sibling order (the order a tree has when it is loaded, before ladderize and
-// rotations) with canonical numbering: tips 1..n and internal nodes n+1.. in preorder, so the node ids equal those of
-// R's tree after the same edit. `from[u]` is the old node whose annotation record node u takes (-1: none): internal
+// rotations); every node keeps its number (idOf) and the node added on a branch gets the next free one, as in R. `from[u]` is the old node whose annotation record node u takes (-1: none): internal
 // annotations belong to the branch above the node and follow it when the path to the new root is reversed.
 
 function baseChildren(tree) {
@@ -504,11 +515,15 @@ function buildEdited(tree, root, getKids, length, src, label, changed, dead) {
     flag[o] = kids.length === 0;
   });
   par[0] = -1;
+  const ids = new Array(M);
+  let idMax = idMaxOf(tree);
   order.forEach((slot, o) => {
     blen[o] = o === 0 ? NaN : length[slot];
     lab[o] = flag[o] ? label(slot) : src[slot] >= n ? label(src[slot]) : "";
+    ids[o] = slot < N ? idOf(tree, slot) : ++idMax;
   });
-  const next = assemble(par, blen, lab, flag, null);
+  const next = assemble(par, blen, lab, flag, ids);
+  next.idMax = idMax;
   const from = new Int32Array(M);
   const alive = new Int32Array(N).fill(-1);
   const keep = new Int32Array(N).fill(-1);

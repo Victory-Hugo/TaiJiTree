@@ -142,7 +142,7 @@ export function showcaseData(nTips = SHOWCASE_TIPS, seed = 2025) {
   return { newick, tips: csv(tipHead, tipRows), composition, assay, expression };
 }
 
-const TABLES = [
+export const TABLES = [
   ["tip_metadata", "tips"],
   ["compositional_data", "composition"],
   ["replicate_assay", "assay"],
@@ -162,7 +162,7 @@ export async function loadShowcase(app) {
   app.setLadderize(true);
   for (const [id, part] of TABLES) {
     const file = `${id}.csv`;
-    app.addTable({ name: file, file, format: "csv", table: tableFromText(d[part], file), title: id }, id);
+    app.addTable({ name: file, file, format: "csv", example: "showcase_" + id, table: tableFromText(d[part], file), title: id }, id);
     if (id === "tip_metadata") app.joinTable(id, { treeBy: "node", dataBy: "node", join: "left" });
   }
   app.updatePanel();

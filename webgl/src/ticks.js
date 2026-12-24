@@ -94,3 +94,28 @@ export function axisTicks(lo, hi) {
   const breaks = extendedBreaks(lo, hi, 5).filter((b) => b >= lo && b <= hi);
   return { breaks, labels: formatBreaks(breaks) };
 }
+
+// Breaks of an axis `roomPx` long whose labels need `needPx` each along it: fewer breaks are taken until neighbours keep
+// clear, down to the two ends and then one (as extra_breaks() in R).
+export function fitTicks(lo, hi, roomPx, needPx) {
+  const pick = (m) => extendedBreaks(lo, hi, m).filter((b) => b >= lo && b <= hi);
+  const fits = (at) => {
+    if (at.length < 2) return true;
+    const s = [...at].sort((a, b) => a - b);
+    let gap = Infinity;
+    for (let i = 1; i < s.length; i++) gap = Math.min(gap, s[i] - s[i - 1]);
+    return (gap / (hi - lo)) * roomPx >= needPx;
+  };
+  const all = pick(5);
+  let at = all;
+  if (Number.isFinite(roomPx) && hi > lo) {
+    for (let m = at.length; !fits(at) && m > 2; ) {
+      m--;
+      const c = pick(m);
+      if (c.length >= 2 && c.length < at.length) at = c;
+    }
+    if (!fits(at)) at = [all[0], all[all.length - 1]];
+    if (!fits(at)) at = [at[0]];
+  }
+  return { breaks: at, labels: formatBreaks(at) };
+}

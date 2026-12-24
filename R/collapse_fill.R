@@ -84,6 +84,7 @@ collapse_scale_extra <- function(x, spec, sources, nodes) {
   tree <- x$layout_tree
   kids <- tree_child_index(tree)
   n <- length(tree$tip.label)
+  auto <- node_index_of(x, auto)
   tips <- unique(unlist(lapply(auto, function(nd) {
     ids <- descendant_nodes(tree, nd, self_include = FALSE, kids = kids)
     ids[ids <= n]
@@ -122,9 +123,9 @@ collapse_hex <- function(color) {
   out
 }
 
+# Values of `var` indexed by the ape numbers of `x$tree`.
 node_values <- function(x, var) {
-  total <- length(x$tree$tip.label) + x$tree$Nnode
-  x$node_data[[var]][match(seq_len(total), x$node_data$node)]
+  x$node_data[[var]][match(node_ids_of(x), x$node_data$node)]
 }
 
 # The colour each tip branch is drawn with: a colour set on its clade, else the mapping or the fixed colour of the branches.
@@ -138,8 +139,9 @@ collapse_tip_hex <- function(x, tips) {
   }
   over <- clade_color_values(x)
   if (!is.null(over)) {
-    hit <- !is.na(over[tips])
-    out[hit] <- collapse_hex(over[tips][hit])
+    tip_ids <- node_id(x, tips)
+    hit <- !is.na(over[tip_ids])
+    out[hit] <- collapse_hex(over[tip_ids][hit])
   }
   out
 }
@@ -229,6 +231,7 @@ collapse_fill_sources <- function(color, by, nodes, x) {
 collapse_fill_data <- function(x) {
   cf <- x$collapse_fill
   nodes <- x$collapse_state$nodes
+  index <- node_index_of(x, nodes)
   tree <- x$layout_tree
   kids <- tree_child_index(tree)
   rank <- tip_rank(tree)
@@ -237,7 +240,7 @@ collapse_fill_data <- function(x) {
         identical(cf$sources[[i]]$from, "node")) {
       integer(0)
     } else {
-      clade_tips(tree, nodes[i], kids, rank)
+      clade_tips(tree, index[i], kids, rank)
     }
   })
   auto <- vapply(cf$sources, function(s) identical(s$mode, "auto"), logical(1))
@@ -259,7 +262,7 @@ collapse_fill_data <- function(x) {
       var <- src$spec$value
       values <- node_values(x, var)
       if (src$from == "node") {
-        raw <- values[nodes[i]]
+        raw <- values[index[i]]
         pieces <- list(code = if (isTRUE(src$spec$continuous)) raw else as.character(raw),
                        cum = 1)
       } else if (isTRUE(src$spec$continuous)) {
@@ -363,6 +366,5 @@ refresh_collapse_fill <- function(x) {
   static <- Filter(function(d) nrow(d) > 0L, static)
   dat <- bind_pieces(static, c("x", "y", "group", ".fill"))
   attr(dat, "taiji_collapse_fill") <- TRUE
-  x$plot$layers[[at]]$data <- dat
-  x
+  set_layer_fields(x, at, data = dat)
 }

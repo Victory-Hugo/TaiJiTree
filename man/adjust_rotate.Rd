@@ -9,7 +9,7 @@ adjust_rotate(x, node = NULL, tips = NULL, times = 1L, reset = FALSE)
 \arguments{
 \item{x}{A \code{taijitree} object without a tree layer.}
 
-\item{node}{Internal node numbers.}
+\item{node}{Internal node numbers of the input tree.}
 
 \item{tips}{Tip labels identifying an MRCA, or a list of such vectors.}
 

@@ -9,7 +9,7 @@ adjust_prune(x, node = NULL, tips = NULL, keep_collapse = TRUE)
 \arguments{
 \item{x}{A \code{taijitree} object.}
 
-\item{node}{Internal node number of the subtree root.}
+\item{node}{Internal node number of the subtree root in the input tree.}
 
 \item{tips}{Tip labels identifying the most recent common ancestor (MRCA).}
 

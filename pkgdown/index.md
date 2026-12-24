@@ -12,25 +12,6 @@ reproducibly.
 for the same figures. It handles large trees interactively, works
 offline, and writes the R code that reproduces the figure on screen.
 
-``` r
-library(taijitree)
-
-tree <- taijiread_tree(system.file("extdata", "example_tree.nwk", package = "taijitree"))
-meta <- read.csv(system.file("extdata", "tip_metadata.csv", package = "taijitree"))
-
-taijitree(tree, width = 100, height = 100) |>
-  add_extra_data(meta, quiet = TRUE) |>
-  add_circular_tree(color = "host", palette = "Set2", linewidth = 0.4) |>
-  add_highlight(node = 123, fill_color = "#E69F00", alpha = 0.2) |>
-  add_clade_label(node = 123, label = "Clade A", bar_offset = 0.1, fontsize = 9) |>
-  add_extra_tile(columns = "host", palette = "Set2", legend = FALSE) |>
-  add_extra_heatmap(columns = c("dN", "dS"), palette = "viridis") |>
-  add_extra_absolute_bar(value = abundance, color = "grey40")
-```
-
-<img src="home_files/figure-commonmark/hero-1.png" style="width:100.0%"
-alt="A circular phylogenetic tree with a highlighted clade and three outer tracks." />
-
 ## Features
 
 - **Twelve layouts** from one set of arguments: rectangular, dendrogram,
@@ -49,11 +30,12 @@ alt="A circular phylogenetic tree with a highlighted clade and three outer track
 
 ## Installation
 
-Install the package from its source directory or from a source tarball:
+Install the package from
+[GitHub](https://github.com/Victory-Hugo/TaiJiTree):
 
 ``` r
 # install.packages("remotes")
-remotes::install_local("path/to/taijitree")
+remotes::install_github("Victory-Hugo/TaiJiTree")
 ```
 
 The viewer and Studio are installed with the package; no web service or
@@ -61,4 +43,15 @@ JavaScript build is needed to use them. The `treeio` package is needed
 only to read trees that carry node annotations (BEAST, MrBayes, PAML and
 similar).
 
-See the [function reference](reference/index.html) for all available functions.
+## Where to start
+
+- [Quick start](articles/taijitree.html): draw your first tree in four
+  lines.
+- Tutorials, in seven parts: tree layouts and readable labels; colouring
+  by data, clades and time; tree editing and clade maps; annotation
+  tracks, compositions and distributions; and two-panel figures with a
+  second tree or a map. All are listed under
+  [Articles](articles/index.html).
+- [TaiJiTree Studio](https://www.taijitree.top/): the interactive editor
+  online.
+- [Reference](reference/index.html): every function.

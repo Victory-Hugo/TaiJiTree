@@ -132,7 +132,8 @@ automatic centering.}
 \item{central_parallel}{Center latitude in degrees or \code{"auto"} for the extent midpoint.}
 
 \item{basemap}{Bundled \code{"offline"} map or online \code{"osm"} tiles in Mercator
-projection.}
+projection. Choosing \code{"osm"} requests tiles when drawing the map and
+discloses the client IP address and approximate viewport to OpenStreetMap.}
 
 \item{graticule}{Whether to draw meridians and parallels.}
 

@@ -190,7 +190,7 @@ const script = String(generateR(config).code ?? generateR(config));
 assert.ok(script.includes('adjust_clade_color(tips = list("t1", "t2", "t9", "t12"), color = "#E64B35")'), script);
 const scriptFile = join(dir, "colors.R");
 writeFileSync(scriptFile, script.replace(/library\(taijitree\)\n/, ""));
-const rColors = JSON.parse(R(`obj <- source("${scriptFile}", local = new.env())$value; eff <- clade_color_values(obj); n <- length(obj$tree$tip.label); cat(jsonlite::toJSON(as.list(stats::setNames(eff[seq_len(n)], obj$tree$tip.label)), auto_unbox = TRUE), "\\n")`).trim().split("\n").at(-1));
+const rColors = JSON.parse(R(`obj <- source("${scriptFile}", local = new.env())$value; eff <- clade_color_values(obj)[node_ids_of(obj)]; n <- length(obj$tree$tip.label); cat(jsonlite::toJSON(as.list(stats::setNames(eff[seq_len(n)], obj$tree$tip.label)), auto_unbox = TRUE), "\\n")`).trim().split("\n").at(-1));
 assert.deepEqual(rColors, colored, "R 代码重现每个样本的颜色");
 
 // ---- The two-column format and an import without restoring keep the colours as they are ----

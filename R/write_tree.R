@@ -191,7 +191,9 @@ export_tree_source <- function(tree, scope = c("current", "original")) {
     phy <- tree$source_tree %||% tree$tree
     # When the input tree has no branch lengths, the drawing length (1) added during editing is not written.
     if (!is.null(tree$input) && is.null(tree$input$tree$edge.length)) phy$edge.length <- NULL
-    return(list(phy = phy, node_data = tree$node_data))
+    node_data <- tree$node_data
+    if (!is.null(node_data)) node_data$node <- node_index_of(tree, node_data$node)
+    return(list(phy = phy, node_data = node_data))
   }
   if (inherits(tree, "treedata")) {
     return(list(phy = treeio::as.phylo(tree), node_data = extract_treedata_node_data(tree)))

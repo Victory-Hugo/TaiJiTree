@@ -79,7 +79,10 @@ test("re-rooting: numbering, dissolved root, kept polytomy root and errors", () 
   const r = rerootTree(t, t.branch, ab);
   assert.equal(r.tree.N, t.N - 1, "the binary root is dissolved");
   assert.deepEqual(order(r.tree), ["a", "b", "c", "d"]);
-  assert.equal(idOf(r.tree, r.tree.root), r.tree.n + 1);
+  assert.equal(idOf(r.tree, r.tree.root), idOf(t, ab), "the new root keeps its number");
+  const onBranch = rerootTree(t, t.branch, 0, { branch: true, position: 0.5 });
+  assert.equal(idOf(onBranch.tree, onBranch.tree.root), t.N + 1, "a node added on a branch gets the next number");
+  assert.equal(onBranch.tree.idMax, t.N + 1);
   const poly = parseNewick("(a:1,b:1,(c:1,d:1):1,(e:1,f:1):1);");
   const cd = [...Array(poly.N).keys()].find((v) => v >= poly.n && tipSet(poly, v) === "c,d");
   assert.equal(rerootTree(poly, poly.branch, cd).tree.N, poly.N, "a polytomy root stays");

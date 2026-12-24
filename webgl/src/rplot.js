@@ -23,6 +23,7 @@ export function decodePayload(p) {
     parent: new Int32Array(bytes(p.parent).buffer),
     branch: new Float32Array(bytes(p.branch).buffer),
     id: new Int32Array(bytes(p.id).buffer),
+    idMax: Number.isInteger(p.id_max) ? p.id_max : null,
     label: asArray(p.label).map((s) => s ?? ""),
   };
 }
@@ -32,7 +33,9 @@ export function branchColor(tree, p) {
   if (!p.color_rgba) return null;
   const rgba = bytes(p.color_rgba);
   const ids = new Int32Array(bytes(p.id).buffer);
-  const pos = new Int32Array(ids.length + 1);
+  let top = 0;
+  for (const id of ids) if (id > top) top = id;
+  const pos = new Int32Array(top + 1);
   ids.forEach((id, o) => (pos[id] = o));
   const out = new Uint8Array(tree.N * 4);
   for (let v = 0; v < tree.N; v++) {
@@ -73,7 +76,12 @@ export function decodeExtraData(data) {
   if (!data) return null;
   const out = {};
   for (const d of asArray(data)) {
-    out[d.id] = { name: d.name ?? null, expr: d.expr ?? null, nrow: d.nrow, columns: asArray(d.columns).map((c) => ({ name: c.name, type: c.type, values: asArray(c.values).map((x) => (x === "NA" && c.type !== "chr" ? null : x)), ...(c.levels ? { levels: asArray(c.levels) } : {}) })) };
+    const columns = asArray(d.columns).map(c => {
+      const missing = new Set(asArray(c.missing));
+      const values = asArray(c.values).map((x, i) => missing.has(i + 1) || (x === "NA" && c.type !== "chr") ? null : x);
+      return { name: c.name, type: c.type, values, ...(c.levels ? { levels: asArray(c.levels) } : {}) };
+    });
+    out[d.id] = { name: d.name ?? null, expr: d.expr ?? null, nrow: d.nrow, columns };
   }
   return out;
 }

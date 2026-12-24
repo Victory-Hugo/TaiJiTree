@@ -48,8 +48,8 @@ apply_webgl_config <- function(tree, config) {
   node_in <- function(x, src, ref) {
     ref <- unlist(ref)
     if (identical(src$kind, "widget")) return(as.integer(ref))
-    if (identical(ref[1], ref[2])) return(which(x$tree$tip.label == ref[1]))
-    ape::getMRCA(x$tree, ref)
+    if (identical(ref[1], ref[2])) return(node_id(x, which(x$tree$tip.label == ref[1])))
+    node_id(x, ape::getMRCA(x$tree, ref))
   }
   # The data of a taijitree object passed in (its node_data), without the layout columns it already has.
   join_tree_data <- function(x) {
@@ -106,6 +106,12 @@ apply_webgl_config <- function(tree, config) {
         list(branch.length = as.numeric(bl$value))
       }
       x <- do.call(taijitree, c(list(tree_input), branch_args))
+      # Node numbers of an edited object (its tables and the widget's refs use them) stay those of its input tree.
+      if (inherits(tree, "taijitree")) {
+        x$node_ids <- node_ids_of(tree)
+        x$node_id_max <- node_id_max_of(tree)
+        x <- refresh_layout_state(x)
+      }
       x <- join_all(x, joins, is_widget && !is.null(src$data))
     }
     for (step in src$reroots) {
@@ -118,8 +124,12 @@ apply_webgl_config <- function(tree, config) {
         next
       }
       if (identical(step$remove, "clade")) {
-        sets <- lapply(step$refs, function(r) as.character(unlist(r)))
-        x <- remove_clade(x, tips = sets, keep_collapse = !identical(step$keepCollapse, FALSE))
+        keep <- !identical(step$keepCollapse, FALSE)
+        if (is.numeric(unlist(step$refs))) {
+          x <- remove_clade(x, node = as.integer(unlist(step$refs)), keep_collapse = keep)
+        } else {
+          x <- remove_clade(x, tips = lapply(step$refs, function(r) as.character(unlist(r))), keep_collapse = keep)
+        }
         next
       }
       node <- node_in(x, src, step$ref)
@@ -144,8 +154,8 @@ apply_webgl_config <- function(tree, config) {
   node_of <- function(ref) {
     ref <- unlist(ref)
     if (widget) return(as.integer(ref))
-    if (identical(ref[1], ref[2])) return(which(phylo$tip.label == ref[1]))
-    ape::getMRCA(phylo, ref)
+    if (identical(ref[1], ref[2])) return(node_id(x, which(phylo$tip.label == ref[1])))
+    node_id(x, ape::getMRCA(phylo, ref))
   }
 
   num <- function(value, default) if (is.numeric(value)) as.numeric(value) else value %||% default
@@ -219,7 +229,7 @@ apply_webgl_config <- function(tree, config) {
   }
   if (length(collapse$clades) > 0L) {
     x$clades <- data.frame(id = vapply(collapse$clades, function(c) as.character(c$id), character(1)),
-                           node = vapply(collapse$clades, function(c) as.integer(node_of(c$ref)), integer(1)),
+                           node = node_index_of(x, vapply(collapse$clades, function(c) as.integer(node_of(c$ref)), integer(1))),
                            collapsed = vapply(collapse$clades, function(c) isTRUE(c$collapsed), logical(1)),
                            stringsAsFactors = FALSE)
   }
@@ -292,8 +302,14 @@ apply_webgl_config <- function(tree, config) {
     if (!is.null(st$colorBy)) return(color_by(st$colorBy))
     list(color = if (isTRUE(st$mapped)) str2lang(st$color) else st$color %||% "black")
   }
+  # The rows a point or label layer draws, by node: its R code (`codeData`) may name columns the rebuilt tree lacks.
+  subset_arg <- function(st) {
+    if (is.null(st$nodes)) return(NULL)
+    ids <- as.integer(unlist(lapply(st$nodes, node_of)))
+    list(data = bquote(filter_rows(node %in% .(ids))))
+  }
   layer_call <- function(fn, st, ...) {
-    eval(as.call(c(list(as.name(fn), x), list(...), color_arg(st))))
+    eval(as.call(c(list(as.name(fn), x), list(...), color_arg(st), subset_arg(st))))
   }
   add_config_layer <- function(l, below = FALSE) {
     st <- l$params
@@ -368,7 +384,7 @@ apply_webgl_config <- function(tree, config) {
         label_args <- c(list(quote(add_tip_labels), x, align = isTRUE(st$align)), text_args(st))
         if (is.numeric(st$hjust)) label_args$hjust <- as.numeric(st$hjust)
         if (is.numeric(st$vjust)) label_args$vjust <- as.numeric(st$vjust)
-        eval(as.call(c(label_args, webgl_box_args(st), color_arg(st))))
+        eval(as.call(c(label_args, webgl_box_args(st), color_arg(st), subset_arg(st))))
       },
       tip_point_lines = {
         line_args <- list(quote(add_tip_point_lines), x, type = st$linetype %||% "dotted",
@@ -446,7 +462,7 @@ apply_webgl_config <- function(tree, config) {
           label = st$label, color = st$color %||% "black", bar_color = st$barColor,
           linewidth = num(st$linewidth, 0.5), bar_offset = num(st$barOffset, 0), label_offset = num(st$labelOffset, 0),
           extend = num(st$extend, 0), align = isTRUE(st$align), angle = num(st$angle, 0),
-          hjust = num(st$hjust, 0.5),
+          hjust = if (is.numeric(st$hjust)) as.numeric(st$hjust), vjust = if (is.numeric(st$vjust)) as.numeric(st$vjust),
           label_box = isTRUE(st$box), fill_color = st$boxFill %||% "white"
         ), text_args(st)))
       },

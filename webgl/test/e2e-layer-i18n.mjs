@@ -20,7 +20,7 @@ await page.click('#lang button[data-lang="zh-CN"]');
 
 // Terms kept in English in the Chinese dictionary on purpose: file formats, product names, and R argument / function
 // / value names given in parentheses so the GUI maps onto the R API.
-const KEEP = /\b(R|PNG|SVG|PDF|CSV|TSV|TXT|XLSX|xlsx|Newick|NEXUS|NHX|BEAST|PhyloXML|PHYLIP|Nextstrain|jplace|JSON|WebGL2?|Web Worker|TaiJiTree|Studio|taijitree|taijiread_tree|taijiwrite_tree|NA|ID|label|node|tip|Clade|ape|hjust|vjust|linewidth|dendrogram|void|tree2|TRUE|continuous|adjust_size|add_extra_data|ladderize|mm|pt|LOD|save_plot|MetBrewer|lisa|nrd0|nrd|Codeml|dN|dS|txt|MRCA|ICP|Ctrl|Alt)\b/g;
+const KEEP = /\b(R|MIT|PNG|SVG|PDF|CSV|TSV|TXT|XLSX|xlsx|Newick|NEXUS|NHX|BEAST|PhyloXML|PHYLIP|Nextstrain|jplace|JSON|WebGL2?|Web Worker|TaiJiTree|Studio|taijitree|taijiread_tree|taijiwrite_tree|NA|ID|label|node|tip|Clade|ape|hjust|vjust|linewidth|dendrogram|void|tree2|TRUE|continuous|adjust_size|add_extra_data|ladderize|mm|pt|LOD|save_plot|MetBrewer|lisa|nrd0|nrd|Codeml|dN|dS|txt|MRCA|ICP|Ctrl|Alt)\b/g;
 
 const collect = (scope = ".panel") =>
   page.evaluate((scope) => {
@@ -69,6 +69,7 @@ const english = (list) =>
     return /[A-Za-z]{2,}/.test(text.replace(KEEP, ""));
   });
 
+assert.equal(await page.innerText('[data-page="mit"]'), "MIT 许可证");
 const types = await page.evaluate(() => [...document.querySelectorAll("#layerAdd option")].map((o) => o.value).filter(Boolean));
 const found = new Map();
 DATA = (await dataNames()).sort((a, b) => b.length - a.length);

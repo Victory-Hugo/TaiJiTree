@@ -1,0 +1,375 @@
+---
+title: "Make a tree easier to read"
+vignette: >
+  %\VignetteIndexEntry{Make a tree easier to read}
+  %\VignetteEngine{quarto::html}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r}
+#| label: setup
+#| include: false
+knitr::opts_knit$set(root.dir = tempdir())
+```
+
+Real tip labels are rarely as tidy as A to O. This tutorial takes a tree
+whose labels are hundreds of characters long and works on it step by step:
+shorter names, room for the text, aligned labels, branch style, ordering,
+and finally a saved file.
+
+## A crowded starting point
+
+The tree of life example ships as a Newick file whose labels spell out the
+full taxonomy of each organism. Let's keep the 29 fungi.
+
+```{r}
+#| label: fungi
+library(taijitree)
+
+life <- taijiread_tree(
+  system.file("extdata", "life_tree.nwk", package = "taijitree")
+)
+fungi_tips <- grep(
+  "_Fungi_",
+  life$tip.label,
+  value = TRUE
+)
+fungi <- ape::keep.tip(
+  life,
+  fungi_tips
+)
+
+fungi_tips[5]
+```
+
+That is one label. Here is the whole tree with all of them.
+
+```{r}
+#| label: crowded
+#| fig-width: 3.6
+#| fig-height: 3.4
+p <- taijitree(
+  fungi,
+  width = 55,
+  height = 80,
+  verbose = FALSE
+)
+
+p |>
+  add_tree() |>
+  add_tip_labels()
+```
+
+The labels run straight off the panel. The tree is fine, the names are the
+problem.
+
+## Show shorter names
+
+The labels end in the genus and species, so a regular expression can pull
+those two words out. Put the original labels and the new names side by side
+in a table.
+
+```{r}
+#| label: names
+fungi_names <- data.frame(
+  label = fungi_tips,
+  species = sub("^.*_([A-Z][a-z]+)_([a-z]+)(_.*)?$", "\\1 \\2", fungi_tips)
+)
+fungi_names$species[fungi_names$species == "Verticillium albo"] <-
+  "Verticillium albo-atrum"
+
+head(fungi_names$species)
+```
+
+Each row is one tip. The `label` column matches the tip labels in the tree,
+and `species` holds the text to show. `adjust_rename_label()` takes the table
+and the names of these two columns.
+
+```{r}
+#| label: renamed
+#| fig-width: 3.6
+#| fig-height: 3.4
+p <- p |>
+  adjust_rename_label(
+    fungi_names,
+    id = "label",
+    name = "species"
+  )
+
+p |>
+  add_tree() |>
+  add_tip_labels(
+    fontsize = 7,
+    italic = TRUE
+  )
+```
+
+Only the displayed text changes. The tree still uses the original labels, so
+anything you match to the tips later keeps working with the full names.
+Species names are set in italics with `italic = TRUE`, and `fontsize` is in
+points.
+
+Two labels near the right edge are still cut off, *Cercospora sojina* and
+*Moniliophthora perniciosa*. Their branches are the longest in the tree, so
+their labels start further right than the rest.
+
+## Give the labels room
+
+`label_margin` reserves space around the panel, in millimetres, and lets the
+labels spill into it.
+
+```{r}
+#| label: margin
+#| fig-width: 3.8
+#| fig-height: 3.4
+p |>
+  add_tree() |>
+  add_tip_labels(
+    fontsize = 7,
+    italic = TRUE,
+    label_margin = 28
+  )
+```
+
+## Pick out a few names
+
+`adjust_tip_label_color()` recolours chosen labels, a quick way to point at
+the species a text discusses. `adjust_font()` sets the font family of the
+whole figure.
+
+```{r}
+#| label: label-colour
+#| fig-width: 3.6
+#| fig-height: 3.6
+yeasts <- fungi_names$label[
+  fungi_names$species %in% c("Saccharomyces cerevisiae", "Candida glabrata")
+]
+
+p |>
+  adjust_font(family = "serif") |>
+  add_tree() |>
+  add_tip_labels(
+    fontsize = 7,
+    italic = TRUE,
+    label_margin = 28
+  ) |>
+  adjust_tip_label_color(
+    label = yeasts,
+    color = "#D55E00"
+  )
+```
+
+Like everything that matches tips, `adjust_tip_label_color()` takes the
+original tip labels, not the displayed names, so we look them up in the
+renaming table.
+
+## Line the labels up
+
+With `align = TRUE` all labels move to a single column at the right. A
+column of names is easier to scan, and the margin is measured for you.
+`add_tip_point_lines()` draws dotted guide lines so each name stays
+connected to its branch.
+
+```{r}
+#| label: align
+#| fig-width: 4.9
+#| fig-height: 3.6
+p |>
+  add_tree() |>
+  add_tip_labels(
+    fontsize = 6.5,
+    italic = TRUE,
+    align = TRUE
+  ) |>
+  add_tip_point_lines(color = "grey60")
+```
+
+## Adjust branch width and tip symbols
+
+`linewidth` sets the thickness of the branches in millimetres, and a quiet
+dark grey is often easier on the eye than pure black. `add_tip_points()`
+marks the tips.
+
+```{r}
+#| label: style
+#| fig-width: 3.8
+#| fig-height: 3.4
+p |>
+  add_tree(
+    linewidth = 0.5,
+    color = "grey25"
+  ) |>
+  add_tip_points(
+    size = 1.2,
+    color = "#0072B2"
+  ) |>
+  add_tip_labels(
+    fontsize = 7,
+    italic = TRUE,
+    label_margin = 28
+  )
+```
+
+`adjust_branch_curvature()` rounds the corners of the right angles, from 0
+(square) to 1.
+
+```{r}
+#| label: curvature
+#| fig-width: 3.8
+#| fig-height: 3.4
+p |>
+  add_tree(
+    linewidth = 0.5,
+    color = "grey25"
+  ) |>
+  add_tip_labels(
+    fontsize = 7,
+    italic = TRUE,
+    label_margin = 28
+  ) |>
+  adjust_branch_curvature(0.6)
+```
+
+## Change the order of branches
+
+The vertical order of the tips is a drawing decision. Swapping the two
+children of any node gives a picture of exactly the same tree. By default
+TaiJiTree ladderizes: at every node the smaller clade goes first, which
+gives the tree its tidy staircase shape. `ladderize = FALSE` keeps the order
+stored in the file, and `right = TRUE` builds the staircase the other way
+round.
+
+```{r}
+#| label: order
+#| layout-ncol: 2
+#| fig-width: 3.6
+#| fig-height: 3.4
+p |>
+  add_tree(ladderize = FALSE) |>
+  add_tip_labels(
+    fontsize = 7,
+    italic = TRUE,
+    label_margin = 28
+  )
+
+p |>
+  add_tree(right = TRUE) |>
+  add_tip_labels(
+    fontsize = 7,
+    italic = TRUE,
+    label_margin = 28
+  )
+```
+
+The relationships are identical in both pictures. Only the reading order of
+the names differs, which matters when you want two related figures to list
+the tips in the same order.
+
+To swap the children of one particular node, see
+[Reroot, rotate and subset a tree](tree-editing.html).
+
+## Mirror the tree
+
+`adjust_tree_rotation()` mirrors the whole figure. With
+`mirror = "horizontal"` the root moves to the right and the labels flip to
+the left side, which is handy when a tree sits on the right half of a
+composite figure.
+
+```{r}
+#| label: mirror
+#| fig-width: 3.8
+#| fig-height: 3.4
+p |>
+  add_tree() |>
+  add_tip_labels(
+    fontsize = 7,
+    italic = TRUE,
+    label_margin = 28
+  ) |>
+  adjust_tree_rotation(mirror = "horizontal")
+```
+
+## Set the size and save
+
+The size you set in `taijitree()` is the size of the plotting panel, in
+millimetres. `adjust_size()` changes it later in the pipe, which is useful
+when the same tree goes into figures of different sizes. Text stays at the
+point size you chose, so a larger panel spreads the tips apart without
+blowing up the labels.
+
+Here is the finished tree, with a scale bar so readers can tell what the
+branch lengths mean.
+
+```{r}
+#| label: final
+#| fig-width: 4.4
+#| fig-height: 3.6
+fig <- p |>
+  add_tree(
+    linewidth = 0.45,
+    color = "grey25"
+  ) |>
+  add_tip_labels(
+    fontsize = 6.5,
+    italic = TRUE,
+    align = TRUE
+  ) |>
+  add_tip_point_lines(color = "grey70") |>
+  add_scale_bar(
+    length = 0.2,
+    unit = "substitutions/site",
+    fontsize = 6
+  ) |>
+  adjust_size(
+    width = 50,
+    height = 80
+  )
+
+fig
+```
+
+`save_plot()` writes the figure. The file extension decides the format.
+
+```{r}
+#| label: save
+#| output: false
+save_plot(
+  fig,
+  "fungi.pdf",
+  view_plot = FALSE
+)
+save_plot(
+  fig,
+  "fungi.svg",
+  view_plot = FALSE
+)
+save_plot(
+  fig,
+  "fungi.png",
+  dpi = 600,
+  bg = "white",
+  view_plot = FALSE
+)
+```
+
+PDF and SVG are vector formats: they stay sharp at any zoom and the text
+remains editable in Illustrator or Inkscape. The PDF also embeds the fonts it
+needs, so names stay searchable and copyable. Use PNG for slides and web
+pages and give it a resolution with `dpi`. Without `bg = "white"` a PNG
+keeps a transparent background.
+
+`view_plot = FALSE` saves without drawing the figure again. The default,
+`TRUE`, shows the saved figure, which is handy at the end of a pipe.
+
+For a web page, `show_interactive()` turns the figure into an interactive
+SVG: hover over a tip to see its name, and zoom in with the toolbar.
+
+```{r}
+#| label: interactive
+show_interactive(fig)
+```
+
+## Next
+
+The tree is readable. Next, let's bring in data:
+[Colour the tree by data](colour-by-data.html).

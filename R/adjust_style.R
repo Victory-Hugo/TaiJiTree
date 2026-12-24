@@ -43,7 +43,7 @@ adjust_clade_color <- function(x, node = NULL, tips = NULL, color = NULL,
   if (reset && is.null(node) && is.null(tips)) {
     x$clade_colors <- NULL
   } else {
-    nodes <- resolve_edit_nodes(x$tree, node, tips, internal = FALSE,
+    nodes <- resolve_edit_nodes(x, node, tips, internal = FALSE,
                                 caller = "adjust_clade_color()")
     colors <- validate_rule_colors(color, length(nodes))
     rules <- x$clade_colors
@@ -117,13 +117,6 @@ rebuild_tip_labels <- function(x) {
     p$layer_span <- c(first, first + length(new) - 1L)
     x$layers[[i]]$params <- p
     x$tip_label_params <- p
-    if (isTRUE(p$align) && identical(p$label_margin, "auto")) {
-      shown <- display_tip_labels(p$build$tips$label, x$tip_label_names)
-      margin_mm <- measure_tip_label_margin(
-        shown, p$build$args$size * ggplot2::.pt, p$build$args$family,
-        p$build$args$fontface)
-      x <- suppressMessages(apply_tip_label_margin(x, margin_mm))
-    }
   }
   x
 }
@@ -172,7 +165,7 @@ adjust_tip_label_color <- function(x, label = NULL, node = NULL, tips = NULL,
       }
       groups <- as.list(unique(label))
     } else {
-      clades <- resolve_edit_nodes(x$tree, node, tips, internal = TRUE,
+      clades <- resolve_edit_nodes(x, node, tips, internal = TRUE,
                                    caller = "adjust_tip_label_color()")
       kids <- tree_child_index(x$tree)
       n <- length(x$tree$tip.label)

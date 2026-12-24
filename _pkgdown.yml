@@ -3,14 +3,24 @@ destination: site
 template:
   bootstrap: 5
   light-switch: true
+  theme: github-light
+  theme-dark: github-dark
   bslib:
-    primary: "#1f6f5c"
-    base_font: "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif"
-    heading_font: "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif"
-    code_font: "ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace"
+    primary: "#0071e3"
+    body-bg: "#fbfbfd"
+    body-color: "#1d1d1f"
+    border-color: "#d2d2d7"
+    border-radius: "12px"
+    font-size-root: "17px"
+    line-height-base: 1.6
+    headings-font-weight: 600
+    base_font: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Segoe UI', Roboto, Arial, sans-serif"
+    heading_font: "-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Segoe UI', Roboto, Arial, sans-serif"
+    code_font: "ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace"
   includes:
     in_header: |
-      <meta name="theme-color" content="#1f6f5c">
+      <meta name="theme-color" content="#fbfbfd" media="(prefers-color-scheme: light)">
+      <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 
 home:
   title: TaiJiTree
@@ -22,8 +32,97 @@ home:
 
 navbar:
   structure:
-    left: [reference, news]
+    left: [intro, articles, reference, studio, news]
     right: [search, github, lightswitch]
+  components:
+    intro:
+      text: Quick start
+      href: articles/taijitree.html
+    articles:
+      text: Articles
+      menu:
+        - text: "1 Getting started"
+        - text: Draw your first tree
+          href: articles/taijitree.html
+        - text: -------
+        - text: "2 Basic tree visualization"
+        - text: Choose a tree layout
+          href: articles/layouts.html
+        - text: Make a tree easier to read
+          href: articles/readable-trees.html
+        - text: -------
+        - text: "3 Advanced tree visualization"
+        - text: Colour the tree by data
+          href: articles/colour-by-data.html
+        - text: Highlight clades and annotate nodes
+          href: articles/clades-and-nodes.html
+        - text: Show evolutionary time and uncertainty
+          href: articles/time-trees.html
+        - text: -------
+        - text: "4 Tree manipulation"
+        - text: Reroot, rotate and subset a tree
+          href: articles/tree-editing.html
+        - text: Reuse clade definitions across trees
+          href: articles/clade-maps.html
+        - text: -------
+        - text: "5 Basic extra annotations"
+        - text: Add annotation tracks to a tree
+          href: articles/annotation-tracks.html
+        - text: -------
+        - text: "6 Advanced extra annotations"
+        - text: Show composition and distributions
+          href: articles/composition-distributions.html
+        - text: Combine multiple annotation tracks
+          href: articles/multiple-tracks.html
+        - text: -------
+        - text: "7 Multi-panel figures"
+        - text: Compare two trees
+          href: articles/tree-and-tree.html
+        - text: Connect tips to a map
+          href: articles/tree-and-map.html
+    studio:
+      text: TaiJiTree Studio
+      href: https://www.taijitree.top/
+
+articles:
+  - title: "1 Getting started"
+    navbar: ~
+    contents:
+      - taijitree
+  - title: "2 Basic tree visualization"
+    navbar: ~
+    contents:
+      - layouts
+      - readable-trees
+  - title: "3 Advanced tree visualization"
+    navbar: ~
+    contents:
+      - colour-by-data
+      - clades-and-nodes
+      - time-trees
+  - title: "4 Tree manipulation"
+    navbar: ~
+    contents:
+      - tree-editing
+      - clade-maps
+  - title: "5 Basic extra annotations"
+    navbar: ~
+    contents:
+      - annotation-tracks
+  - title: "6 Advanced extra annotations"
+    navbar: ~
+    contents:
+      - composition-distributions
+      - multiple-tracks
+  - title: "7 Multi-panel figures"
+    navbar: ~
+    contents:
+      - tree-and-tree
+      - tree-and-map
+  - title: TaiJiTree Studio
+    navbar: ~
+    contents:
+      - studio
 
 reference:
   - title: Create and draw a tree
@@ -44,10 +143,19 @@ reference:
       - add_ape_tree
       - add_daylight_tree
       - summary.taijitree
+      - print.taijitree
+      - node_info
   - title: Read and write trees
     contents:
       - taijiread_tree
       - taijiwrite_tree
+  - title: Example data
+    desc: Trees that load with the package and run offline.
+    contents:
+      - taiji_example_codeml_tree
+      - taiji_example_life_tree
+      - taiji_example_GTDB_tree
+      - Example_tree
   - title: Tip and node annotation
     contents:
       - add_tip_labels
@@ -116,6 +224,7 @@ reference:
     contents:
       - adjust_collapse
       - match_clade_map
+      - print.clade_report
       - read_clade_map
       - clade_map
       - write_clade_map
@@ -126,6 +235,9 @@ reference:
   - title: Figures of linked panels
     contents:
       - taijifigure
+      - print.taijifigure
+      - plot.taijifigure
+      - grid.draw.taijifigure
       - add_tree_panel
       - add_panel_links
       - add_map_panel
@@ -141,3 +253,4 @@ reference:
     contents:
       - show_webgl
       - apply_webgl_config
+      - export_studio_project

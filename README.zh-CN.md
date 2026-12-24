@@ -1,4 +1,4 @@
-# 🌳 TaiJiTree
+# 🌳 TaiJiTree v1.1.0
 
 [English](README.md) · **简体中文**
 
@@ -11,7 +11,7 @@ TaiJiTree 是一个用于系统发育树可视化与注释的 R 包。你可以�
 ```r
 install.packages(c("remotes", "BiocManager", "htmlwidgets", "jsonlite"))
 BiocManager::install("treeio", ask = FALSE, update = FALSE)
-remotes::install_github("Victory-Hugo/TaiJiTree", upgrade = "never")
+remotes::install_github("Victory-Hugo/TaiJiTree")
 ```
 
 ### 在 Linux 上从源码安装
@@ -45,6 +45,8 @@ show_webgl(p, gui = TRUE)
 | `taiji_example_GTDB_tree` | 189,801 |
 
 ## 🖥️ Studio
+
+打开 [TaiJiTree Studio](https://www.taijitree.top/) 即可体验交互示例并下载原始数据。选择 **脚本和数据**（Script + data） 可将 R 脚本和输入文件一起下载。解压 ZIP 后，在解压目录中运行脚本。
 
 R 包已包含编译好的 Studio 组件。如需从源码构建独立的网页版应用，请先安装 Node.js 和 npm，再从仓库根目录执行以下命令。
 

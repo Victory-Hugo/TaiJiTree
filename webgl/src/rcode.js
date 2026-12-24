@@ -37,6 +37,25 @@ function treeLines(source) {
   if (source.kind === "subtree") return [];
   if (source.kind === "widget") return source.expr ? [] : ["# `tree`: the tree passed to show_webgl()"];
   if (source.example) return [`tree <- ape::read.tree(system.file("extdata", ${rString(source.example)}, package = "taijitree"))`];
+  // Protect quoted Newick labels, including escaped apostrophes, while ape parses the tree.
+  if (source.quoted) return [
+    "tree <- local({",
+    String.raw`  text <- paste(readLines(${rString(source.name)}, warn = FALSE, encoding = "UTF-8"), collapse = "\n")`,
+    `  at <- gregexpr("'(?:[^']|'')*'", text, perl = TRUE)`,
+    `  labels <- regmatches(text, at)[[1L]]`,
+    `  prefix <- ".quoted"`,
+    `  while (grepl(prefix, text, fixed = TRUE)) prefix <- paste0(prefix, "_")`,
+    `  keys <- paste0(prefix, seq_along(labels))`,
+    `  if (length(labels)) regmatches(text, at) <- list(keys)`,
+    `  tr <- ape::read.tree(text = text)`,
+    `  for (key in c("tip.label", "node.label")) {`,
+    `    i <- match(tr[[key]], keys)`,
+    `    hit <- !is.na(i)`,
+    String.raw`    if (any(hit)) tr[[key]][hit] <- gsub("''", "'", sub("^'(.*)'$", "\\1", labels[i[hit]]), fixed = TRUE)`,
+    `  }`,
+    `  tr`,
+    "})",
+  ];
   if (source.format) return [`tree <- taijiread_tree(${rString(source.name || "tree.json")}, format = ${rString(source.format)}, tree_index = ${(source.treeIndex ?? 0) + 1})`];
   if (source.newick != null && source.newick.length <= MAX_INLINE_NEWICK) {
     return [`tree <- ape::read.tree(text = ${rString(source.newick.trim())})`];
@@ -65,8 +84,9 @@ function removalCall(step) {
   const keep = step.keepCollapse === false ? ", keep_collapse = FALSE" : "";
   if (step.remove === "tip") return `remove_tip(tips = ${vec(step.tips)}${keep})`;
   if (step.remove === "keep") return `remove_tip_except(tips = ${vec(step.tips)}${keep})`;
+  if (step.refs.every((r) => typeof r === "number")) return `remove_clade(node = ${step.refs.length === 1 ? step.refs[0] : `c(${step.refs.join(", ")})`}${keep})`;
   const sets = step.refs.map((r) => (r[0] === r[1] ? rString(r[0]) : `c(${rString(r[0])}, ${rString(r[1])})`));
-  return `remove_clade(tips = ${sets.length === 1 ? sets[0] : `list(${sets.join(", ")})`})`;
+  return `remove_clade(tips = ${sets.length === 1 ? sets[0] : `list(${sets.join(", ")})`}${keep})`;
 }
 
 function topologyCalls(source, rotations) {
@@ -162,7 +182,8 @@ function labelCall(source, a, font) {
   if (a.angle !== 0) args.push(`angle = ${a.angle === "auto" ? '"auto"' : num(a.angle)}`);
   if (a.fontsize !== "auto") args.push(`fontsize = ${num(a.fontsize)}`);
   args.push(...fontArgs(a));
-  if (a.hjust !== 0.5) args.push(`hjust = ${num(a.hjust)}`);
+  if (a.hjust != null) args.push(`hjust = ${num(a.hjust)}`);
+  if (a.vjust != null) args.push(`vjust = ${num(a.vjust)}`);
   if (a.box) args.push("label_box = TRUE");
   if (a.box && !isWhite(a.boxFill)) args.push(`fill_color = ${color(a.boxFill)}`);
   return `add_clade_label(${args.join(", ")})`;
@@ -238,11 +259,19 @@ function fontCall(font) {
   return args.length ? `adjust_font(${args.join(", ")})` : null;
 }
 
-function pointCall(fn, st) {
+// data = of a point or label layer drawing only some of its nodes: its R code when it came from R, else the nodes.
+function subsetArg(source, st) {
+  if (st.codeData) return [`data = ${st.codeData}`];
+  if (!st.nodes) return [];
+  return [`data = filter_rows(node %in% c(${st.nodes.map((ref) => nodeExpr(source, ref)).join(", ")}))`];
+}
+
+function pointCall(fn, st, source) {
   const args = [];
   if (st.size !== "auto") args.push(`size = ${num(st.size)}`);
   args.push(...colorArg(st));
   if (st.shape !== 16) args.push(`shape = ${SHAPES[st.shape] ? rString(SHAPES[st.shape]) : num(st.shape)}`);
+  args.push(...subsetArg(source, st));
   return `${fn}(${args.join(", ")})`;
 }
 
@@ -328,14 +357,14 @@ function linkCall(source, st, layout) {
   return `add_link(${args.join(", ")})`;
 }
 
-function tipLabelCall(st, font) {
+function tipLabelCall(st, font, source) {
   const args = [];
   if (st.fontsize !== "auto") args.push(`fontsize = ${num(st.fontsize)}`);
   args.push(...fontArgs(st), ...textColorArg(st, font));
   if (st.hjust != null) args.push(`hjust = ${num(st.hjust)}`);
   if (st.vjust != null) args.push(`vjust = ${num(st.vjust)}`);
   if (st.align) args.push("align = TRUE");
-  args.push(...textBoxArgs(st));
+  args.push(...textBoxArgs(st), ...subsetArg(source, st));
   return `add_tip_labels(${args.join(", ")})`;
 }
 
@@ -347,13 +376,13 @@ function tipPointLinesCall(st, labels) {
   return `add_tip_point_lines(${args.join(", ")})`;
 }
 
-function nodeLabelsCall(st, font) {
+function nodeLabelsCall(st, font, source) {
   const args = [];
   if (st.fontsize !== "auto") args.push(`fontsize = ${num(st.fontsize)}`);
   args.push(...fontArgs(st), ...textColorArg(st, font));
   if (st.hjust !== 1) args.push(`hjust = ${num(st.hjust)}`);
   if (st.vjust != null && st.vjust !== 0.5) args.push(`vjust = ${num(st.vjust)}`);
-  args.push(...textBoxArgs(st));
+  args.push(...textBoxArgs(st), ...subsetArg(source, st));
   return `add_node_labels(${args.join(", ")})`;
 }
 
@@ -585,13 +614,13 @@ export function generateR(config) {
       case "balance_highlight":
         return balanceCall(source, st, i < at);
       case "tip_points":
-        return pointCall("add_tip_points", st);
+        return pointCall("add_tip_points", st, source);
       case "node_points":
-        return pointCall("add_node_points", st);
+        return pointCall("add_node_points", st, source);
       case "root_point":
         return pointCall("add_root_point", st);
       case "tip_labels":
-        return tipLabelCall(st, cfg.font);
+        return tipLabelCall(st, cfg.font, source);
       case "link":
         return st.pairs.length ? linkCall(source, st, layout) : null;
       case "node_range":
@@ -607,7 +636,7 @@ export function generateR(config) {
       case "tip_point_lines":
         return tipPointLinesCall(st, labelsAbove(i));
       case "node_labels":
-        return nodeLabelsCall(st, cfg.font);
+        return nodeLabelsCall(st, cfg.font, source);
       case "branch_lengths":
         if (BRANCH_LENGTH_LAYOUTS.includes(layout)) return branchLengthsCall(st, cfg.font);
         notes.push("branchLengths");
@@ -978,9 +1007,9 @@ function extraTables(cfg, stack, lines, notes) {
   return tables;
 }
 
-export function generateScript(cfg, output = "taijitree.pdf") {
-  const { code, notes } = generateR(cfg);
-  return { code: code.replace(/\n$/, ` |>\n  save_plot(${rString(output)})\n`), notes };
+export function generateScript(cfg, output = "taijitree.pdf", { preview = true } = {}) {
+  const { code, notes } = cfg.panels ? generateFigureR(cfg) : generateR(cfg);
+  return { code: code.replace(/\n$/, ` |>\n  save_plot(${rString(output)}${preview ? "" : ", view_plot = FALSE"})\n`), notes };
 }
 
 const TOKEN = /(#[^\n]*)|("(?:[^"\\]|\\.)*")|\b(TRUE|FALSE|NULL|NA|function)\b|(\b\d+(?:\.\d+)?\b)|([A-Za-z_.][\w.]*)(?=\s*\()|(\|>|<-|::)/g;
@@ -1098,7 +1127,7 @@ export function generateFigureR({ figure, panels, links = [] }) {
     names.add(name);
     const shp = (src.files ?? []).find((f) => /\.(shp|zip|tif|tiff)$/i.test(f)) ?? src.files?.[0] ?? `${src.name}.${src.kind === "raster" ? "tif" : "shp"}`;
     lines.push(`${name} <- ${rString(src.path ?? shp)}`);
-    notes.push("geoFiles");
+    if (!src.portable) notes.push("geoFiles");
     geoFiles.set(src.id, name);
     return name;
   };

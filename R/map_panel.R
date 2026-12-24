@@ -40,7 +40,8 @@
 #'   automatic centering.
 #' @param central_parallel Center latitude in degrees or `"auto"` for the extent midpoint.
 #' @param basemap Bundled `"offline"` map or online `"osm"` tiles in Mercator
-#'   projection.
+#'   projection. Choosing `"osm"` requests tiles when drawing the map and
+#'   discloses the client IP address and approximate viewport to OpenStreetMap.
 #' @param graticule Whether to draw meridians and parallels.
 #' @param graticule_labels Whether to label meridians and parallels.
 #' @param land_color Land fill color.

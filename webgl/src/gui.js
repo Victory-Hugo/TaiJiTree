@@ -27,7 +27,7 @@ export const NEW_PROJECT_KEY = "taijitree.newProject";
 import { readScript, readFigureScript, applyScript } from "./rimport.js";
 import { MAP_EXAMPLES, PHYLOGEO } from "./mapexamples.js";
 import { RScriptError } from "./rscript.js";
-import { tableToCsv } from "./datatable.js";
+import { portableFiles } from "./portable.js";
 import { readDelimited } from "./table.js";
 import { fieldKind, mapTargets, specOf as specOfTarget } from "./mapping.js";
 import { LAYER_GROUPS, ADDABLE_TYPES, canMove, defaultParams, layerById } from "./layers.js";
@@ -355,6 +355,7 @@ export function startGui(root, { body, dropTarget = window, onChange, onSelect, 
   } catch (err) {
     renderAll();
     showError("error.webgl");
+    if (mode === "web" && err?.code === "noWebGL2") return null;
     throw new Error(`WebGL2 unavailable: ${err?.message ?? err}`);
   }
 
@@ -368,6 +369,7 @@ export function startGui(root, { body, dropTarget = window, onChange, onSelect, 
       geo: geoHub,
       sharedPalette: (share) => sharedPalette(share),
       onChange: (m) => {
+        if (mode === "web") onChange?.(m);
         scheduleCode();
         figure?.drawLinks();
         figure?.rerender();
@@ -2967,7 +2969,7 @@ export function startGui(root, { body, dropTarget = window, onChange, onSelect, 
     const panel = $("codePanel");
     panel.dataset.editing = String(on);
     for (const id of ["codeEditor", "codeApply", "codeCancel", "codeEditState"]) $(id).hidden = !on;
-    for (const id of ["codeBody", "codeEdit", "codeCopy", "codeDownload", "codeNotes"]) $(id).hidden = on;
+    for (const id of ["codeBody", "codeEdit", "codeCopy", "codeDownload", "codeZip", "codeNotes"]) $(id).hidden = on;
     showCodeError(null);
     if (on) {
       // Hidden layers are not in the R code, so applying it removes them.
@@ -3120,13 +3122,13 @@ export function startGui(root, { body, dropTarget = window, onChange, onSelect, 
     if (f) await openScript(f);
   });
   // The panels with a tree and the links between them, as generateFigureR() takes them.
-  function figureConfig() {
+  function figureConfig(portable = false) {
     const spec = figure.spec();
     const panels = figure.panels.filter((p) => (p.type === "map" ? p.app.layers.some((l) => l.source || GEO_TYPES.includes(l.type)) : p.app.tree));
     const ids = new Set(panels.map((p) => p.id));
     const dataset = (id) => {
       const d = hub.get(id);
-      return d ? { id, name: d.name, file: d.file, format: d.format, builtin: d.builtin, path: d.path, expr: d.expr, sheet: d.sheet, edited: d.edited, editedFile: d.edited ? hub.editedFiles().get(id) : undefined, table: d.table } : null;
+      return d ? { id, name: d.name, file: d.file, example: d.example, format: d.format, builtin: d.builtin, path: d.path, expr: d.expr, sheet: d.sheet, edited: d.edited, editedFile: d.edited ? hub.editedFiles().get(id) : undefined, table: d.table } : null;
     };
     // Map layers with the dataset each reads and the symbol as drawn (a shared palette written out).
     const mapConfig = (m) => {
@@ -3141,7 +3143,7 @@ export function startGui(root, { body, dropTarget = window, onChange, onSelect, 
     };
     const treeConfig = (a) => {
       const hubOf = Object.fromEntries([...a.extraData.values()].filter((ds) => ds.hub != null).map((ds) => [ds.id, ds.hub]));
-      return { config: getConfig(a), hubOf, datasets: [...new Set(Object.values(hubOf))].map(dataset).filter(Boolean) };
+      return { config: getConfig(a, { portable }), hubOf, datasets: [...new Set(Object.values(hubOf))].map(dataset).filter(Boolean) };
     };
     return { figure: spec.figure, panels: panels.map((p) => ({ id: p.id, type: p.type, ...(p.type === "map" ? { config: mapConfig(p.app) } : treeConfig(p.app)) })), links: spec.links.filter((l) => ids.has(l.from) && ids.has(l.to) && hub.has(l.dataset)).map((l) => ({ ...l, data: dataset(l.dataset) })) };
   }
@@ -3278,7 +3280,9 @@ export function startGui(root, { body, dropTarget = window, onChange, onSelect, 
 
   function downloadScript() {
     const output = `${baseName()}.pdf`;
-    const { code } = isFigure() ? { code: codeOf().code.replace(/\n$/, ` |>\n  save_plot(${JSON.stringify(output)})\n`) } : generateScript(getConfig(app), output);
+    const { code, notes } = generateScript(isFigure() ? figureConfig() : getConfig(app), output);
+    const differences = notes.filter(n => !["dataPath", "editedFiles"].includes(n));
+    if (differences.length && !window.confirm(differences.map(n => t(`code.note.${n}`)).join("\n") + "\n" + t("dv.proceed"))) return;
     download(new Blob([code], { type: "text/plain" }), `${baseName()}.R`);
   }
   async function exportVector(kind, full = null) {
@@ -3871,7 +3875,10 @@ export function startGui(root, { body, dropTarget = window, onChange, onSelect, 
     datasets: () => hub.list(),
     openData: (id) => viewer.open(id ?? "links"),
     showError,
-    onChange: () => scheduleCode(),
+    onChange: () => {
+      scheduleCode();
+      if (mode === "web") onChange?.(app);
+    },
     mapping: { fillPalette, paintPalette, paletteAction, isPaletteAction, paletteRev: () => paletteLib.rev },
   });
   bindMenu("figAddMenu", "figAddList", "figAddWrap");
@@ -4108,13 +4115,8 @@ export function startGui(root, { body, dropTarget = window, onChange, onSelect, 
       maps: () => mapPanels().flatMap((p) => p.app.layers.map((l) => ({ label: `${panelLabel(p)} · ${mapUi.layerName(l)}`, dataset: l.source?.dataset ?? null, report: mapUi.reportOf(p.app, l.id) }))),
     },
     scriptFiles() {
-      const name = baseName();
-      const files = [{ name: `${name}.R`, text: isFigure() ? codeOf().code : generateScript(getConfig(app), `${name}.pdf`).code }];
-      const names = hub.editedFiles();
-      for (const info of hub.list()) {
-        if (info.table.edited) files.push({ name: names.get(info.id), text: tableToCsv(info.table) });
-      }
-      return files;
+      if (!hasPlot()) throw new Error(t("dv.missingInput"));
+      return portableFiles(figureConfig(true), isFigure(), new Map(figure.panels.map(p => [p.id, p.app])), geoHub, baseName());
     },
   });
   // A map example's table becomes a dataset once (an unedited copy already there is reused).
@@ -4377,19 +4379,28 @@ export function startGui(root, { body, dropTarget = window, onChange, onSelect, 
     tableFiles.clear();
     for (const d of fig.datasets ?? []) hub.datasets.set(d.id, { ...d });
     geoHub.restore(fig.geoSources ?? []);
-    app.hubHeld = app.hubSkip = null;
-    const ui = restoreProject(app, fig.panels[0].project);
-    if (fig.panels[0].project.views) edits.importViews(app, fig.panels[0].project.views);
-    figure.setFigure(fig.figure, fig.viewport);
-    for (const p of fig.panels.slice(1)) {
-      const next = figure.addPanel(p.type, { focus: false });
-      if (p.type === "map") next?.restore(p.project?.map ?? {});
-      else if (p.project) {
-        restoreProject(next, p.project);
-        if (p.project.views) edits.importViews(next, p.project.views);
+    // A newly created panel can temporarily inherit another panel's local table IDs.
+    // Resolve the datasets only after all panels have their own tables.
+    let ui;
+    syncing = true;
+    try {
+      app.hubHeld = app.hubSkip = null;
+      ui = restoreProject(app, fig.panels[0].project);
+      if (fig.panels[0].project.views) edits.importViews(app, fig.panels[0].project.views);
+      figure.setFigure(fig.figure, fig.viewport);
+      for (const p of fig.panels.slice(1)) {
+        const next = figure.addPanel(p.type, { focus: false });
+        if (p.type === "map") next?.restore(p.project?.map ?? {});
+        else if (p.project) {
+          restoreProject(next, p.project);
+          if (p.project.views) edits.importViews(next, p.project.views);
+        }
       }
+    } finally {
+      syncing = false;
     }
     syncData();
+    if (fig.panels.length > 1) syncData();
     figure.setLink(fig.links[0] ?? null);
     mapUi.sync();
     viewer?.refresh();
@@ -4411,6 +4422,7 @@ export function startGui(root, { body, dropTarget = window, onChange, onSelect, 
     $("sBusy").hidden = false;
     try {
       const project = await readProject(new Uint8Array(await file.arrayBuffer()));
+      if (project.issues?.length && !window.confirm(t("project.omissions", { list: project.issues.join("; ") }))) return false;
       if (hasPlot()) {
         $("sBusy").hidden = true;
         const choice = await confirmReplace();
@@ -4441,7 +4453,8 @@ export function startGui(root, { body, dropTarget = window, onChange, onSelect, 
     try {
       sessionStorage.setItem(NEW_PROJECT_KEY, "1");
     } catch {}
-    location.reload();
+    if (location.search) location.replace(location.pathname);
+    else location.reload();
   });
   $("projectFile").addEventListener("change", async (e) => {
     const f = e.target.files[0];
@@ -4453,6 +4466,7 @@ export function startGui(root, { body, dropTarget = window, onChange, onSelect, 
   return {
     app,
     viewer,
+    loadPhylogeo,
     run,
     captureUi,
     applyUi,

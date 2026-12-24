@@ -1,0 +1,249 @@
+---
+title: "Reroot, rotate and subset a tree"
+vignette: >
+  %\VignetteIndexEntry{Reroot, rotate and subset a tree}
+  %\VignetteEngine{quarto::html}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r}
+#| label: setup
+#| include: false
+knitr::opts_knit$set(root.dir = tempdir())
+```
+
+Some edits change only the picture, others change the tree itself. This
+tutorial keeps the two apart. Every example starts from the same small
+tree, marks what is about to change in orange, and shows the result next to
+it.
+
+## A small tree to edit
+
+Five apes, with branch lengths made up for the example. The root has been
+put in the wrong place on purpose.
+
+```{r}
+#| label: apes
+#| fig-width: 3
+#| fig-height: 2.2
+library(taijitree)
+
+apes <- ape::read.tree(
+  text = "((Gibbon:0.5,Orangutan:0.4):0.1,(Gorilla:0.25,(Human:0.15,Chimp:0.15):0.08):0.1);"
+)
+
+p <- taijitree(
+  apes,
+  width = 50,
+  height = 35,
+  verbose = FALSE
+)
+
+p |>
+  add_tree() |>
+  add_tip_labels(label_margin = 14) |>
+  add_annotation_text(
+    label = node,
+    data = filter_rows(!isTip),
+    fontsize = 6,
+    label_box = TRUE,
+    fill_color = "#FFF4D6"
+  )
+```
+
+Tips are nodes 1 to 5, the root is node 6, and the internal nodes 7 to 9
+follow. These numbers belong to the tree as you loaded it, and they stay
+the same through every edit below.
+
+All edits are written before the tree layer: first decide what the tree
+is, then draw it.
+
+## Turn the picture or swap two branches
+
+`adjust_tree_rotation()` turns or mirrors the whole figure, and
+`adjust_rotate()` swaps the children of one node. Neither moves the root,
+and neither changes which tips are related to which. The tree is the same,
+only the order on the page differs.
+
+```{r}
+#| label: rotate
+#| layout-ncol: 2
+#| fig-width: 3
+#| fig-height: 2.2
+p |>
+  add_tree(ladderize = FALSE) |>
+  add_tip_labels(label_margin = 14) |>
+  adjust_clade_color(
+    node = 7,
+    color = "#D55E00"
+  )
+
+p |>
+  adjust_rotate(node = 7) |>
+  add_tree(ladderize = FALSE) |>
+  add_tip_labels(label_margin = 14) |>
+  adjust_clade_color(
+    node = 7,
+    color = "#D55E00"
+  )
+```
+
+Gibbon and Orangutan have traded places. `ladderize = FALSE` keeps the order
+you asked for; with the default ladderizing, the tree layer would sort the
+branches by size again.
+
+## Move the root
+
+The root is the one edit in this section that changes the tree itself. With
+Gibbon as the outgroup, the root belongs on the branch leading to it.
+`adjust_reroot()` with `branch = TRUE` places the new root halfway along
+that branch.
+
+```{r}
+#| label: reroot
+#| layout-ncol: 2
+#| fig-width: 3
+#| fig-height: 2.2
+p |>
+  add_tree() |>
+  add_tip_labels(label_margin = 14) |>
+  adjust_clade_color(
+    tips = "Gibbon",
+    color = "#D55E00"
+  )
+
+p |>
+  adjust_reroot(
+    tips = "Gibbon",
+    branch = TRUE
+  ) |>
+  add_tree() |>
+  add_tip_labels(label_margin = 14) |>
+  adjust_clade_color(
+    tips = "Gibbon",
+    color = "#D55E00"
+  )
+```
+
+Now the tree reads the way you would expect: Gibbon splits off first, then
+Orangutan, then Gorilla, and Human and Chimp are sisters. Rerooting changes
+which groups count as clades. Before, Gibbon and Orangutan formed one; now
+they do not.
+
+## Fold, extract, delete or keep
+
+`remove_tip()` drops single tips by name, for example a contaminated
+sample. Below are four ways to focus on the African apes. They look alike but do very
+different things to the tree.
+
+```{r}
+#| label: subset
+#| layout-ncol: 2
+#| fig-width: 3
+#| fig-height: 2.2
+rooted <- p |>
+  adjust_reroot(
+    tips = "Gibbon",
+    branch = TRUE
+  )
+
+# Fold Human and Chimp into one shape
+rooted |>
+  add_tree(
+    collapse_nodes = 9,
+    collapse_fill_color = "#D55E00"
+  ) |>
+  add_tip_labels(label_margin = 14)
+
+# Extract the clade of Gorilla, Human and Chimp
+rooted |>
+  adjust_prune(tips = c("Gorilla", "Human")) |>
+  add_tree() |>
+  add_tip_labels(label_margin = 14)
+
+# Delete the clade of Human and Chimp
+rooted |>
+  remove_clade(tips = c("Human", "Chimp")) |>
+  add_tree() |>
+  add_tip_labels(label_margin = 14)
+
+# Keep three named apes
+rooted |>
+  remove_tip_except(tips = c("Human", "Gorilla", "Orangutan")) |>
+  add_tree() |>
+  add_tip_labels(label_margin = 14)
+```
+
+Folding (top left) is purely visual. `adjust_prune()` (top right) keeps one
+clade and drops everything outside it. `remove_clade()` (bottom left) drops
+a clade and keeps the rest. `remove_tip_except()` (bottom right) keeps the
+tips you name and the branches that connect them. `node_info()` shows the
+difference: the folded tree still holds all five tips.
+
+```{r}
+#| label: check-tips
+folded <- rooted |>
+  add_tree(collapse_nodes = 9)
+node_info(folded)$label[node_info(folded)$isTip]
+
+kept <- rooted |>
+  remove_tip_except(tips = c("Human", "Gorilla", "Orangutan"))
+node_info(kept)$label[node_info(kept)$isTip]
+```
+
+Deleting tips can leave nodes with a single child. TaiJiTree merges them
+and adds up their branch lengths, so the distances between the remaining
+tips stay the same.
+
+## Node numbers survive edits
+
+Because node numbers refer to the input tree, a number that worked before
+an edit still points at the same node afterwards.
+
+```{r}
+#| label: numbers
+node_info(kept)[, c("node", "parent", "label", "branch.length")]
+```
+
+`add_branch_lengths()` writes the same lengths on the branches.
+
+```{r}
+#| label: lengths
+#| fig-width: 3
+#| fig-height: 2.2
+kept |>
+  add_tree() |>
+  add_tip_labels(label_margin = 14) |>
+  add_branch_lengths(
+    digits = 2,
+    fontsize = 6
+  )
+```
+
+Human is still node 4 and Gorilla is still node 3, even though two tips are
+gone. Human's branch is now 0.23 long: the 0.15 of its own branch plus the
+0.08 of the merged node above it. Data joined by node number, and node numbers written in your script,
+keep working. A node that an edit creates, such as the new root on the
+Gibbon branch, gets the next unused number.
+
+## Write the edited tree
+
+`taijiwrite_tree()` saves the tree as it is now. Newick and NEXUS keep the
+topology and branch lengths; the TaiJiTree JSON format also keeps
+annotations and stable node identifiers, and TaiJiTree Studio opens it
+directly.
+
+```{r}
+#| label: write
+taijiwrite_tree(
+  rooted,
+  "apes_rooted.nwk",
+  format = "newick"
+)
+readLines("apes_rooted.nwk")
+```
+
+## Next
+
+[Reuse clade definitions across trees](clade-maps.html) folds the same
+groups on several trees from one table.

@@ -1,3 +1,4 @@
+import { buildSync } from "esbuild";
 import { chromium } from "playwright-core";
 import { createServer } from "node:http";
 import { readFileSync, existsSync, statSync, createReadStream } from "node:fs";
@@ -11,6 +12,7 @@ import { dirname } from "node:path";
 export const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 
 export function stats(a) {
+  a = a.filter(Number.isFinite);
   if (!a.length) return null;
   const s = [...a].sort((x, y) => x - y);
   const q = (p) => s[Math.min(s.length - 1, Math.floor(s.length * p))];
@@ -52,8 +54,8 @@ const shell = () =>
 export const MODES = {
   gpu: {
     args: ["--use-gl=angle", "--use-angle=gl-egl", "--ignore-gpu-blocklist"],
-    env: { GALLIUM_DRIVER: "d3d12", MESA_D3D12_DEFAULT_ADAPTER_NAME: "NVIDIA", LD_LIBRARY_PATH: "/usr/lib/wsl/lib" },
-    expect: /NVIDIA/,
+    env: {},
+    expect: /^(?!.*(?:swiftshader|llvmpipe|software|basic render|lavapipe)).*(?:NVIDIA|GeForce|Radeon|AMD|Intel|Apple|Adreno|Mali)/i,
   },
   swiftshader: {
     args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"],
@@ -115,6 +117,7 @@ export function startSampler(marker, everyMs = 100) {
   return {
     stop() {
       clearInterval(id);
+      if (!samples.length) return null;
       const peak = { total: 0, renderer: 0, gpu: 0, browser: 0, other: 0 };
       for (const s of samples) for (const k of Object.keys(peak)) peak[k] = Math.max(peak[k], s[k]);
       return peak;
@@ -142,6 +145,15 @@ export function environment(mode, renderer, version) {
   };
 }
 
+let benchCode;
+export async function attachBench(page) {
+  benchCode ??= buildSync({
+    stdin: { contents: 'import { installBench } from "./src/bench.js"; installBench(window.taijitree);', resolveDir: root },
+    bundle: true, write: false, format: "iife",
+  }).outputFiles[0].text;
+  await page.addScriptTag({ content: benchCode });
+}
+
 export async function newPage(browser, url, { recorder = true, viewport = { width: 1400, height: 900 } } = {}) {
   const page = await browser.newPage({ viewport });
   page.setDefaultTimeout(900000);
@@ -149,6 +161,7 @@ export async function newPage(browser, url, { recorder = true, viewport = { widt
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e)));
   await page.goto(url);
+  await attachBench(page);
   return { page, errors };
 }
 

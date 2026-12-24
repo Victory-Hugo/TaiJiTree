@@ -1,0 +1,529 @@
+---
+title: "Colour the tree by data"
+vignette: >
+  %\VignetteIndexEntry{Colour the tree by data}
+  %\VignetteEngine{quarto::html}
+  %\VignetteEncoding{UTF-8}
+---
+
+Colour is the quickest way to put data on a tree. This tutorial explains
+where branch colours come from, how to bring in your own sample table, and
+how to pick palettes that look good and read well.
+
+## Where the colours come from
+
+In [Draw your first tree](taijitree.html) a single argument coloured the
+branches by `dN`.
+
+```{r}
+#| label: dn
+#| fig-width: 3.4
+#| fig-height: 2.4
+library(taijitree)
+
+p <- taijitree(
+  taiji_example_codeml_tree,
+  verbose = FALSE
+)
+
+p |>
+  add_tree(color = dN) |>
+  add_tip_labels()
+```
+
+`node_info()` shows the table behind the picture.
+
+```{r}
+#| label: node-info
+info <- node_info(p)
+columns <- c("node", "parent", "label", "isTip", "branch.length", "dN")
+info[c(1, 2, 15:18), columns]
+```
+
+Each row is a node. Tips come first (nodes 1 to 15, `isTip` is `TRUE`), then
+the internal nodes. The root is node 16, and its `parent` is itself.
+
+A value stored on a node describes the branch that leads *into* that node
+from its parent. So the `dN` on row 1 belongs to the terminal branch of tip
+K, and the `dN` on row 17 belongs to the long internal branch above node 17.
+The root has no incoming branch, which is why its `dN` is missing and the
+root line is grey.
+
+Keep this rule in mind when you bring in your own values: tip data colour
+the terminal branches, node data colour the internal branches.
+
+## Match a table to the tips
+
+Most of the time the data sit in a separate table. The bacteria example
+pairs a 1,200-genome tree from the Genome Taxonomy Database (GTDB) with a
+metadata table. Let's start with just two columns.
+
+```{r}
+#| label: read-bacteria
+bac <- taijiread_tree(
+  system.file("extdata", "bacteria_tree.nwk", package = "taijitree")
+)
+meta <- read.csv(
+  system.file("extdata", "bacteria_metadata.csv", package = "taijitree")
+)
+
+groups <- meta[c("label", "major_phylum")]
+groups[c(1, 230, 460, 690, 920, 1150), ]
+table(
+  groups$major_phylum,
+  useNA = "ifany"
+)
+```
+
+Each row is one genome. `label` holds the genome accession, exactly as it
+appears at the tips of the tree, and `major_phylum` is a category. It names
+the six largest phyla in the sample and is `NA` for genomes from all other
+phyla.
+
+`add_extra_data()` joins the table to the tree. It looks for a column whose
+values match the tip labels, and reports what it found.
+
+```{r}
+#| label: join
+#| message: true
+x <- taijitree(
+  bac,
+  width = 65,
+  height = 65,
+  verbose = FALSE
+) |>
+  add_extra_data(groups)
+```
+
+All 1,200 rows found their tip. The order of the rows does not matter,
+because rows are matched by label and not by position. Shuffle the table
+and the result is the same:
+
+```{r}
+#| label: shuffle
+set.seed(1)
+shuffled <- groups[sample(nrow(groups)), ]
+
+y <- taijitree(
+  bac,
+  verbose = FALSE
+) |>
+  add_extra_data(
+    shuffled,
+    quiet = TRUE
+  )
+
+identical(
+  node_info(x)$major_phylum,
+  node_info(y)$major_phylum
+)
+```
+
+### Finding rows that do not match
+
+Real tables are rarely that clean. Here five rows are missing and one label
+has a typo.
+
+```{r}
+#| label: mismatch
+#| message: true
+messy <- groups[-(1:5), ]
+messy$label[1] <- "GCF_typo"
+
+z <- taijitree(
+  bac,
+  verbose = FALSE
+) |>
+  add_extra_data(messy)
+```
+
+The message says 1,194 of 1,200 tips found a row. Two lines of base R tell
+you which ones did not.
+
+```{r}
+#| label: setdiff
+setdiff(messy$label, bac$tip.label)      # rows without a tip
+head(setdiff(bac$tip.label, messy$label)) # tips without a row
+```
+
+Tips without a row get `NA` and are drawn in the missing-value colour, so
+nothing breaks. Duplicated sample IDs are a different matter. A tip cannot
+take two rows, so `add_extra_data()` stops with an error:
+
+```{r}
+#| label: duplicate
+#| error: true
+twice <- rbind(
+  groups,
+  groups[1:2, ]
+)
+
+taijitree(
+  bac,
+  verbose = FALSE
+) |>
+  add_extra_data(twice)
+```
+
+## Colour the tips by a category
+
+With the table joined, `major_phylum` can be used like any built-in
+annotation. Start with the tips.
+
+```{r}
+#| label: tip-points
+#| fig-width: 4
+#| fig-height: 2.8
+x |>
+  add_circular_tree(color = "grey60") |>
+  add_tip_points(
+    color = major_phylum,
+    size = 0.7
+  )
+```
+
+The six phyla form clean blocks on the tree. The grey points are genomes
+from smaller phyla, which have `NA` in this column.
+
+What happens if you colour the branches instead?
+
+```{r}
+#| label: branch-tips-only
+#| layout-ncol: 2
+#| fig-width: 4
+#| fig-height: 2.8
+x |>
+  add_circular_tree(
+    color = major_phylum,
+    linewidth = 0.25
+  )
+
+x |>
+  add_circular_tree(
+    color = major_phylum,
+    linewidth = 0.25,
+    internal_dominant_color = TRUE
+  )
+```
+
+On the left only the terminal branches get a colour. The phylum is known for
+the sampled genomes, not for their ancestors, so the internal branches have
+no value and stay grey. On the right, `internal_dominant_color = TRUE` paints
+each internal branch with the most frequent category among the tips below
+it. That makes the groups easier to see, but it is a drawing convenience,
+not an ancestral state reconstruction. Say so in your figure legend if you
+use it.
+
+## Colour branches by a continuous value
+
+Numbers get a colour gradient. Back on the codeml tree, `dS` is the number
+of synonymous substitutions per synonymous site, estimated for every branch.
+
+```{r}
+#| label: continuous
+#| layout-ncol: 2
+#| fig-width: 3.4
+#| fig-height: 2.4
+p |>
+  add_tree(
+    color = dS,
+    palette = "viridis",
+    linewidth = 0.8
+  ) |>
+  add_tip_labels()
+
+p |>
+  add_tree(
+    color = dS,
+    palette = "viridis",
+    linewidth = 0.8,
+    continuous = FALSE
+  ) |>
+  add_tip_labels()
+```
+
+By default the colour of a branch blends from the value of its parent
+branch into its own value, which makes trends easy to follow along a
+lineage. With `continuous = FALSE` (right) every branch is painted in a
+single colour, its own value. Look at the branches leading to D and to J and
+L: on the left they start yellow, inherited from the long branch above them,
+and on the right they are plainly blue. When each value belongs strictly to
+one branch, as codeml estimates do, the flat version is the more literal
+one.
+
+## Choose a colour palette
+
+The `palette` argument takes the name of a built-in palette, a vector of
+colours, or a named vector. `taijitree_palettes()` lists the names by type.
+
+```{r}
+#| label: palette-names
+taijitree_palettes("discrete")
+taijitree_palettes("continuous")
+```
+
+There are also diverging palettes and the full MetBrewer and lisa
+collections of palettes inspired by paintings, about 200 names in all.
+Here is a selection of palettes for categories, each shown with seven
+levels.
+
+```{r}
+#| label: discrete-card
+#| echo: false
+#| fig-width: 3.4
+#| fig-height: 2.1
+pal <- c("friendly", "okabeito", "seaside", "metro", "ibm", "candy", "Set2",
+         "Juarez", "Isfahan2")
+n <- 7
+swatch <- data.frame(label = paste0("c", 1:n))
+for (pn in pal) swatch[[pn]] <- paste0("c", 1:n)
+star <- ape::stree(
+  n,
+  tip.label = paste0("c", 1:n)
+)
+card <- taijitree(
+  star,
+  branch.length = 0.1,
+  width = 50,
+  height = 40,
+  verbose = FALSE
+) |>
+  add_extra_data(
+    swatch,
+    quiet = TRUE
+  ) |>
+  add_dendrogram_tree(color = "transparent")
+for (pn in pal) {
+  card <- eval(bquote(add_extra_tile(card, columns = .(pn), palette = .(pn),
+                                     legend = FALSE, width = 1, gap = 0.25)))
+}
+card
+```
+
+A palette with fewer colours than levels is stretched by interpolation, so
+`seaside` and `metro`, with five colours each, gain in-between shades. For
+many categories, pick a palette with at least as many colours as you have
+levels.
+
+And here are some for continuous values. The last three are diverging
+palettes, light or dark in the middle, for values that run in two
+directions from a midpoint.
+
+```{r}
+#| label: continuous-card
+#| echo: false
+#| fig-width: 3.4
+#| fig-height: 2.1
+cpal <- c("viridis", "magma", "cividis", "mako", "rocket", "turbo", "BuRd",
+          "spectral", "icefire")
+n <- 40
+sw <- data.frame(label = paste0("c", 1:n))
+for (pn in cpal) sw[[pn]] <- 1:n
+star <- ape::stree(
+  n,
+  tip.label = paste0("c", 1:n)
+)
+card <- taijitree(
+  star,
+  branch.length = 0.1,
+  width = 50,
+  height = 40,
+  verbose = FALSE
+) |>
+  add_extra_data(
+    sw,
+    quiet = TRUE
+  ) |>
+  add_dendrogram_tree(color = "transparent")
+for (pn in cpal) {
+  card <- eval(bquote(add_extra_heatmap(card, columns = .(pn), palette = .(pn),
+                                        legend = FALSE, width = 1, gap = 0.25)))
+}
+card
+```
+
+Both cards are drawn with TaiJiTree itself, as tile and heatmap tracks
+beside an invisible star-shaped tree.
+
+### The same tree, four palettes
+
+To compare palettes fairly, keep only the six large phyla so that every
+branch has a category.
+
+```{r}
+#| label: bac6
+major <- meta[!is.na(meta$major_phylum), ]
+bac6 <- ape::keep.tip(
+  bac,
+  major$label
+)
+
+x6 <- taijitree(
+  bac6,
+  width = 55,
+  height = 55,
+  verbose = FALSE
+) |>
+  add_extra_data(
+    major[c("label", "phylum")],
+    quiet = TRUE
+  )
+```
+
+```{r}
+#| label: four-palettes
+#| layout-ncol: 2
+#| fig-width: 3.6
+#| fig-height: 2.4
+x6 |>
+  add_circular_tree(
+    color = phylum,
+    palette = "friendly",
+    linewidth = 0.3,
+    internal_dominant_color = TRUE
+  )
+x6 |>
+  add_circular_tree(
+    color = phylum,
+    palette = "Set2",
+    linewidth = 0.3,
+    internal_dominant_color = TRUE
+  )
+x6 |>
+  add_circular_tree(
+    color = phylum,
+    palette = "Juarez",
+    linewidth = 0.3,
+    internal_dominant_color = TRUE
+  )
+x6 |>
+  add_circular_tree(
+    color = phylum,
+    palette = "Isfahan2",
+    linewidth = 0.3,
+    internal_dominant_color = TRUE
+  )
+```
+
+`friendly` (top left) is the default. Its colours come from the Okabe-Ito
+set, which stays distinguishable for most readers with colour vision
+deficiency. `Set2` is softer, and the two
+MetBrewer palettes, `Juarez` and `Isfahan2`, bring a bit of character.
+Whatever you choose, check that neighbouring groups do not end up with
+similar colours.
+
+### Your own colours
+
+A vector of colours works as a palette. Name the colours and each category
+gets exactly the colour you assign, no matter the order of the levels.
+That is the best way to keep colours consistent across several figures.
+
+```{r}
+#| label: named-palette
+#| fig-width: 4
+#| fig-height: 2.6
+phylum_colours <- c(
+  Pseudomonadota  = "#3B6FB6",
+  Bacteroidota    = "#E3A33B",
+  Bacillota_A     = "#6AA66E",
+  Bacillota       = "#A6CF8C",
+  Actinomycetota  = "#C8553D",
+  Patescibacteria = "#8E7CC3"
+)
+
+x6 |>
+  add_circular_tree(
+    color = phylum,
+    palette = phylum_colours,
+    linewidth = 0.3,
+    internal_dominant_color = TRUE
+  )
+```
+
+The two Bacillota phyla get two shades of green on purpose: in GTDB,
+Bacillota_A was split off from Bacillota, and the colours echo that.
+
+### Missing values and transparent colours
+
+Missing values use `na_color`. Back on the full tree, a pale grey lets the
+six large phyla stand out against everything else.
+
+```{r}
+#| label: na-colour
+#| fig-width: 4
+#| fig-height: 2.8
+x |>
+  add_circular_tree(
+    color = major_phylum,
+    palette = phylum_colours,
+    na_color = "grey85",
+    linewidth = 0.25,
+    internal_dominant_color = TRUE
+  )
+```
+
+Any colour, palette entry or `na_color` can also be `"transparent"`. A
+transparent category is simply not drawn, which is a neat way to mark only
+some tips. Here we flag the genomes whose estimated completeness is below
+70%, which are likely to be fragmentary assemblies.
+
+```{r}
+#| label: flag
+#| fig-width: 4
+#| fig-height: 2.8
+meta$completeness <- ifelse(
+  meta$checkm_completeness < 70,
+  "below 70%",
+  "70% or more"
+)
+
+taijitree(
+  bac,
+  width = 65,
+  height = 65,
+  verbose = FALSE
+) |>
+  add_extra_data(
+    meta[c("label", "completeness")],
+    quiet = TRUE
+  ) |>
+  add_circular_tree(
+    color = "grey70",
+    linewidth = 0.2
+  ) |>
+  add_tip_points(
+    color = completeness,
+    size = 0.8,
+    palette = c("below 70%" = "#D55E00", "70% or more" = "transparent")
+  )
+```
+
+## Tidy up the legend
+
+Legends take their titles from column names, which are not always what you
+want readers to see. `adjust_legend_title()` renames one legend, picked by
+its current title, and `adjust_legend_position()` moves the legends.
+
+```{r}
+#| label: legend
+#| fig-width: 4
+#| fig-height: 3.3
+x6 |>
+  add_circular_tree(
+    color = phylum,
+    palette = phylum_colours,
+    linewidth = 0.3,
+    internal_dominant_color = TRUE
+  ) |>
+  adjust_legend_title(
+    "Phylum (GTDB)",
+    field = "phylum"
+  ) |>
+  adjust_legend_position("bottom") |>
+  adjust_legend_style(text_size = 6.5)
+```
+
+## Next
+
+Colour by itself already tells a story. To point at one particular group,
+see [Highlight clades and annotate nodes](clades-and-nodes.html).

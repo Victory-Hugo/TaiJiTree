@@ -24,7 +24,7 @@ resolve_clade_endpoint <- function(value, nodes, arg) {
 
 clade_tip_rows <- function(x, node) {
   nodes <- x$layout_data
-  ids <- highlight_descendant_nodes(x$tree, node)
+  ids <- highlight_descendant_nodes(x, node)
   tips <- nodes[nodes$node %in% ids & nodes$isTip, , drop = FALSE]
   if (nrow(tips) == 0) {
     stop("Node ", node, " covers no visible tip. It may be hidden by ",
@@ -150,6 +150,32 @@ clade_label_polar <- function(x, span, bar_offset, label_offset, extend,
   )
 }
 
+# Justification of a clade label. A value the user gives is kept; otherwise the text box lies wholly on the outer side
+# of the bar (away from the tips), CLADE_LABEL_GAP_MM from it, whatever the angle of the text.
+CLADE_LABEL_GAP_MM <- 1
+
+clade_label_just <- function(geometry, layout, angle, label, fontsize, font, hjust = NULL, vjust = NULL) {
+  if (!is.null(hjust) && !is.null(vjust)) return(list(hjust = hjust, vjust = vjust))
+  out <- if (layout %in% highlight_sector_layouts()) {
+    th <- atan2(geometry$text$y, geometry$text$x)
+    c(cos(th), sin(th))
+  } else if (identical(layout, "dendrogram")) {
+    c(0, -1)
+  } else {
+    c(1, 0)
+  }
+  a <- angle * pi / 180
+  along <- sum(out * c(cos(a), sin(a)))
+  up <- sum(out * c(-sin(a), cos(a)))
+  wh <- text_label_sizes(label, fontsize, font$family %||% "", font$face %||% "plain")
+  side <- function(dot, extent) {
+    if (dot > 0.3) -CLADE_LABEL_GAP_MM / max(extent, 1e-6)
+    else if (dot < -0.3) 1 + CLADE_LABEL_GAP_MM / max(extent, 1e-6)
+    else 0.5
+  }
+  list(hjust = hjust %||% side(along, wh$w), vjust = vjust %||% side(up, wh$h))
+}
+
 #' Label a clade
 #'
 #' Draw a labeled bar beside a clade or a range of tips.
@@ -271,6 +297,11 @@ add_clade_label <- function(x, node = NULL, begin = NULL, end = NULL, label,
   fontsize_arg <- fontsize
   fontsize <- resolve_auto_size(fontsize, x, .auto_size_reference$fontsize)
   size <- fontsize / ggplot2::.pt
+  dots <- list(...)
+  just <- clade_label_just(geometry, x$layout, angle, as.character(label), fontsize, font,
+                           hjust = dots$hjust, vjust = dots$vjust)
+  dots$hjust <- NULL
+  dots$vjust <- NULL
   geom_args <- c(
     list(
       data = text_data,
@@ -280,10 +311,12 @@ add_clade_label <- function(x, node = NULL, begin = NULL, end = NULL, label,
       family = font$family,
       fontface = font$face,
       colour = text_color,
-      angle = angle
+      angle = angle,
+      hjust = just$hjust,
+      vjust = just$vjust
     ),
     if (label_box) list(fill = validate_static_color(fill_color, "fill_color")),
-    list(...)
+    dots
   )
   text_geom <- if (label_box) ggplot2::geom_label else ggplot2::geom_text
 
@@ -312,7 +345,7 @@ add_clade_label <- function(x, node = NULL, begin = NULL, end = NULL, label,
     align = isTRUE(align), angle = angle_arg, fontsize = fontsize_arg,
     family = font_family, bold = bold, italic = italic,
     label_box = label_box, fill_color = fill_color,
-    hjust = if (is.null(list(...)$hjust)) 0.5 else list(...)$hjust
+    hjust = list(...)$hjust, vjust = list(...)$vjust
   )))
   entry <- x$annotations[[length(x$annotations)]]
   entry$type <- NULL

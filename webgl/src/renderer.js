@@ -493,7 +493,7 @@ function program(gl, vs, fs) {
 
 export function createRenderer(canvas) {
   const gl = canvas.getContext("webgl2", { antialias: false, alpha: true, powerPreference: "high-performance" });
-  if (!gl) throw new Error("WebGL2 不可用");
+  if (!gl) throw Object.assign(new Error("WebGL2 不可用"), { code: "noWebGL2" });
 
   const lineProg = program(gl, LINE_VS, LINE_FS);
   const quadProg = program(gl, QUAD_VS, QUAD_FS);

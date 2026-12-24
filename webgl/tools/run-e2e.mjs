@@ -42,12 +42,15 @@ if (gpu) {
 
 const all = readdirSync(join(root, "test")).filter((f) => /^e2e-.*\.mjs$/.test(f)).sort();
 const wanted = args.length ? all.filter((f) => args.some((a) => f === `e2e-${a}.mjs` || f === a || f === `${a}.mjs`)) : all;
+if (!Number.isInteger(jobs) || jobs < 1) throw Error("Invalid --jobs");
+const unmatched = args.filter(a => !wanted.some(f => f === `e2e-${a}.mjs` || f === a || f === `${a}.mjs`));
+if (!wanted.length || unmatched.length) throw Error("Unmatched tests: " + unmatched.join(", "));
 const queue = [...wanted];
 const results = [];
 
 function run(file, slot) {
   return new Promise((resolve) => {
-    const start = Date.now();
+    const start = performance.now();
     const log = [];
     const [bin, argv] = pin ? ["taskset", ["-c", coresOf(slot), process.execPath, join("test", file)]] : [process.execPath, [join("test", file)]];
     const child = spawn(bin, argv, { cwd: root, env, stdio: ["ignore", "pipe", "pipe"] });
@@ -61,7 +64,7 @@ function run(file, slot) {
     child.on("close", (code) => {
       clearTimeout(timer);
       writeFileSync(join(out, file.replace(/\.mjs$/, ".log")), Buffer.concat(log));
-      const r = { file, status: timedOut ? "timeout" : code === 0 ? "pass" : "fail", seconds: Math.round((Date.now() - start) / 1000) };
+      const r = { file, status: timedOut ? "timeout" : code === 77 ? "skip" : code === 0 ? "pass" : "fail", seconds: Math.round((performance.now() - start) / 1000) };
       results.push(r);
       console.log(`${r.status.padEnd(7)} ${String(r.seconds).padStart(4)}s  ${file}`);
       resolve();
@@ -69,12 +72,12 @@ function run(file, slot) {
   });
 }
 
-const started = Date.now();
+const started = performance.now();
 await Promise.all(Array.from({ length: jobs }, async (_, slot) => {
   while (queue.length) await run(queue.shift(), slot);
 }));
 const bad = results.filter((r) => r.status !== "pass");
-const summary = { jobs, renderer: gpu ? "gpu" : "swiftshader", coresPerJob: pin ? Math.floor(cores / jobs) : null, total: results.length, passed: results.length - bad.length, failed: bad.map((r) => `${r.file} (${r.status})`), minutes: Math.round((Date.now() - started) / 600) / 100, logs: out };
+const summary = { jobs, requestedRenderer: gpu ? "gpu" : "swiftshader", coresPerJob: pin ? Math.floor(cores / jobs) : null, total: results.length, passed: results.length - bad.length, failed: bad.filter(r => r.status === "fail").map(r => r.file), skipped: bad.filter(r => r.status === "skip").map(r => r.file), timeouts: bad.filter(r => r.status === "timeout").map(r => r.file), minutes: Math.round((performance.now() - started) / 600) / 100, logs: out };
 writeFileSync(join(out, "summary.json"), JSON.stringify({ ...summary, results }, null, 2));
 console.log(JSON.stringify(summary, null, 2));
-process.exit(bad.length ? 1 : 0);
+process.exit(bad.some(r => r.status !== "skip") ? 1 : bad.length ? 77 : 0);

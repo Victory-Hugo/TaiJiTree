@@ -1,6 +1,6 @@
 Package: taijitree
 Title: TaiJiTree bridges interactive exploration and reproducible code for million-tip phylogenies
-Version: 1.0.0
+Version: 1.1.0
 Authors@R: c(
     person("Lintao", "Luo", email = "giantlinlinlin@gmail.com",
            role = c("aut", "cre")),
@@ -14,6 +14,8 @@ Authors@R: c(
            comment = "LERC decoder bundled with geotiff.js in studio; Apache-2.0"))
 Description: TaiJiTree provides an integrated visualization solution consisting of two complementary components, the TaiJiTree R package and TaiJiTree Studio, combining a concise R plotting grammar with an interactive graphical interface.
 License: MIT + file LICENSE
+URL: https://github.com/Victory-Hugo/TaiJiTree
+BugReports: https://github.com/Victory-Hugo/TaiJiTree/issues
 Copyright: inst/COPYRIGHTS
 Encoding: UTF-8
 LazyData: true
@@ -25,6 +27,7 @@ Depends:
 Imports:
     ggplot2,
     ape,
+    cli,
     methods,
     ggnewscale,
     grid,
@@ -45,9 +48,12 @@ Suggests:
     xml2,
     ggiraph,
     readr,
+    knitr,
     terra,
+    quarto,
     readxl,
     testthat (>= 3.0.0),
     tibble
 Config/testthat/edition: 3
 Config/Needs/website: pkgdown
+VignetteBuilder: quarto

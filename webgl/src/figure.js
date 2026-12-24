@@ -74,6 +74,20 @@ export function panelRects(W, H, { arrange = "horizontal", split = 0.5 } = {}, c
   ];
 }
 
+// A panel rectangle on the canvas page (W × H) cut back so that it ends `gap` before the gathered legend area of size
+// `box` at the right or bottom page edge; a rectangle that already leaves that room is kept (as canvas_reserve_legend()).
+export function reserveLegend(r, box, position, W, H, gap) {
+  if (!box) return r;
+  if (position === "right") {
+    const limit = W - box.w - gap;
+    if (r.x + r.w > limit) return { ...r, w: Math.max(1, limit - r.x) };
+  } else if (position === "bottom") {
+    const limit = H - box.h - gap;
+    if (r.y + r.h > limit) return { ...r, h: Math.max(1, limit - r.y) };
+  }
+  return r;
+}
+
 // Index of identifiers: the first position of each key, and the keys given more than once (these cannot be linked).
 export function keyIndex(keys) {
   const map = new Map();

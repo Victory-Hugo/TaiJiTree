@@ -21,3 +21,4 @@ taiji_example_codeml_tree |> taijitree() |> add_tree() |>
   add_node_pie(d, by = "node", columns = c("A", "B")) |> print()
 
 }
+\keyword{internal}

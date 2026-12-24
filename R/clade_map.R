@@ -319,11 +319,23 @@ read_clade_map <- function(file, tip_col = NULL, clade_col = NULL, sheet = NULL)
 #'
 #' @export
 match_clade_map <- function(x, map, tip_col = NULL, clade_col = NULL, force = FALSE) {
+  report <- clade_map_report(x, map, tip_col, clade_col, force)
+  if (inherits(x, "taijitree")) report <- clade_report_ids(x, report)
+  report
+}
+
+# The report as clade_resolve() gives it, with `clades$node` in the ape numbering of the tree.
+clade_map_report <- function(x, map, tip_col, clade_col, force) {
   tree <- as_phylo_input(x)
   if (is.character(map) && length(map) == 1L) map <- read_clade_map(map, tip_col, clade_col)
   cols <- clade_table_columns(map, tip_col, clade_col)
   clade_resolve(tree, clade_groups_of_table(cols$tips, cols$ids),
                 if (inherits(x, "taijitree")) clades_of(x), force = force)
+}
+
+clade_report_ids <- function(x, report) {
+  report$clades$node <- node_id(x, report$clades$node)
+  report
 }
 
 #' Print a clade matching report
@@ -372,7 +384,7 @@ clades_of <- function(x) {
   nodes <- x$collapse_state$nodes
   empty <- data.frame(id = character(0), node = integer(0), collapsed = logical(0), stringsAsFactors = FALSE)
   if (length(nodes) == 0L) return(empty)
-  data.frame(id = paste0("Clade_", seq_along(nodes)), node = as.integer(nodes), collapsed = TRUE,
+  data.frame(id = paste0("Clade_", seq_along(nodes)), node = node_index_of(x, nodes), collapsed = TRUE,
              stringsAsFactors = FALSE)
 }
 
@@ -433,13 +445,13 @@ adjust_collapse <- function(x, map = NULL, tips = NULL, tip_col = NULL, clade_co
                                  duplicateRows = 0L, emptyTipRows = 0L))
     report <- clade_resolve(x$tree, parsed, existing, force = force)
   } else {
-    report <- match_clade_map(x, map, tip_col, clade_col, force = force)
+    report <- clade_map_report(x, map, tip_col, clade_col, force)
   }
   if (!report$ok) {
     stop(structure(class = c("clade_conflict", "error", "condition"),
                    list(message = paste0("The clades cannot be applied; nothing was changed.\n",
                                          clade_conflict_text(report)),
-                        call = NULL, report = report)))
+                        call = NULL, report = clade_report_ids(x, report))))
   }
   added <- report$clades
   root <- clade_tree_index(x$tree)$root
@@ -450,7 +462,7 @@ adjust_collapse <- function(x, map = NULL, tips = NULL, tip_col = NULL, clade_co
   x$clades <- rbind(kept, new_rows)
   x$clades <- x$clades[order(clade_tree_index(x$tree)$preorder[x$clades$node]), , drop = FALSE]
   rownames(x$clades) <- NULL
-  x$clade_report <- report
+  x$clade_report <- clade_report_ids(x, report)
   if (isTRUE(x$verbose)) {
     t <- report$totals
     message("Collapsed ", t$foldable, " clades covering ", t$coveredTips, " tips; ", t$unmatchedTips,
@@ -476,7 +488,9 @@ adjust_collapse <- function(x, map = NULL, tips = NULL, tip_col = NULL, clade_co
 #' @export
 clade_info <- function(x) {
   check_taijitree(x)
-  clade_entries(x$tree, clades_of(x))
+  out <- clade_entries(x$tree, clades_of(x))
+  out$node <- node_id(x, out$node)
+  out
 }
 
 clade_entries <- function(tree, clades, index = clade_tree_index(tree)) {

@@ -1,4 +1,4 @@
-# 🌳 TaiJiTree
+# 🌳 TaiJiTree v1.1.0
 
 **English** · [简体中文](README.zh-CN.md)
 
@@ -11,7 +11,7 @@ Use R 4.1 or later with a compatible [Bioconductor release](https://bioconductor
 ```r
 install.packages(c("remotes", "BiocManager", "htmlwidgets", "jsonlite"))
 BiocManager::install("treeio", ask = FALSE, update = FALSE)
-remotes::install_github("Victory-Hugo/TaiJiTree", upgrade = "never")
+remotes::install_github("Victory-Hugo/TaiJiTree")
 ```
 
 ### Installing from source on Linux
@@ -43,6 +43,8 @@ The package includes three annotated example trees, available offline after load
 | `taiji_example_GTDB_tree` | 189,801 |
 
 ## 🖥️ Studio
+
+Open [TaiJiTree Studio](https://www.taijitree.top/) to explore the interactive examples and download their inputs. Choose **Script + data** to save the R script and its input files together. Extract the ZIP and run the script from the extracted folder.
 
 The R package includes the compiled Studio widget. To build the standalone web application from source, run the following commands from the repository root with Node.js and npm installed.
 

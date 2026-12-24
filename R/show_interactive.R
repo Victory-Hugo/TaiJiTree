@@ -28,11 +28,11 @@ format_tip_labels <- function(labels, max_tips) {
 build_tooltip <- function(nodes, fields, desc, tree, max_tips) {
   parts <- lapply(fields, function(f) {
     if (f == "n_tips") {
-      val <- vapply(desc[nodes$node], length, integer(1))
+      val <- vapply(desc[as.character(nodes$node)], length, integer(1))
       paste0("n_tips=", val)
     } else if (f == "tip_labels") {
       val <- vapply(nodes$node, function(nd) {
-        format_tip_labels(tree$tip.label[desc[[nd]]], max_tips)
+        format_tip_labels(tree$tip.label[desc[[as.character(nd)]]], max_tips)
       }, character(1))
       paste0("tips: ", val)
     } else {
@@ -108,7 +108,8 @@ show_interactive <- function(x, ...,
   # Computed only when n_tips / tip_labels are needed.
   desc <- NULL
   if (any(fields %in% c("n_tips", "tip_labels"))) {
-    desc <- descendant_tips(x$tree)
+    desc <- descendant_tips(x$tree)[node_index_of(x, x$layout_data$node)]
+    names(desc) <- x$layout_data$node
   }
 
   nodes <- x$layout_data

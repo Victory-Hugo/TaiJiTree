@@ -217,7 +217,7 @@ const script = String(generateR(config).code ?? generateR(config));
 assert.match(script, /add_extra_ridge\(/);
 const file = join(dir, "ridge.R");
 writeFileSync(file, script.replace(/library\(taijitree\)\n/, ""));
-const fromR = JSON.parse(R(`obj <- source("${file}", local = new.env())$value; e <- Filter(function(l) l$type == "extra_ridge", obj$layers)[[1]]$params; cv <- e$curves; lab <- obj$tree$tip.label; out <- lapply(split(cv$density, cv$node), identity); names(out) <- lab[as.integer(names(out))]; cat(jsonlite::toJSON(list(curves = out, gradient = e$gradient, side = e$side, q = e$draw_quantiles), digits = 15), "\\n")`).trim().split("\n").at(-1));
+const fromR = JSON.parse(R(`obj <- source("${file}", local = new.env())$value; e <- Filter(function(l) l$type == "extra_ridge", obj$layers)[[1]]$params; cv <- e$curves; lab <- obj$tree$tip.label; out <- lapply(split(cv$density, cv$node), identity); names(out) <- lab[match(as.integer(names(out)), node_ids_of(obj))]; cat(jsonlite::toJSON(list(curves = out, gradient = e$gradient, side = e$side, q = e$draw_quantiles), digits = 15), "\\n")`).trim().split("\n").at(-1));
 const studio = await curves(restored.id);
 assert.deepEqual(Object.keys(fromR.curves).sort(), Object.keys(studio).sort());
 for (const [label, d] of Object.entries(studio)) d.forEach((x, j) => assert.ok(Math.abs(x - fromR.curves[label][j]) < 1e-9, `${label} density ${j}`));

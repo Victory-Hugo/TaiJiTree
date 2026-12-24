@@ -88,13 +88,15 @@ webgl_widget_data <- function(tree, tree_expr, color_expr = NULL, layout = NULL,
     ladderize = ladderize, right = right, open_angle = open_angle, linewidth = linewidth
   )
   phylo <- webgl_phylo(tree)
+  ids <- if (inherits(tree, "taijitree")) node_ids_of(tree)
   if (length(spec$collapse_nodes) > 0) {
     explicit_collapse_state(if (spec$ladderize) taiji_ladderize(phylo, right = spec$right) else phylo,
-                            spec$collapse_nodes)
+                            if (is.null(ids)) spec$collapse_nodes else collapse_node_index(tree, spec$collapse_nodes))
   }
   branch <- webgl_branch_color(tree, color_expr)
   length_mode <- webgl_branch_length(tree)
-  payload <- webgl_payload(length_mode$phylo %||% phylo, branch$colors)
+  payload <- webgl_payload(length_mode$phylo %||% phylo, branch$colors, ids,
+                           if (!is.null(ids)) node_id_max_of(tree))
   layers <- webgl_layers(tree)
   # Old objects without a layer registry use annotations / styles.
   styles <- if (is.null(layers)) webgl_styles(tree)
@@ -196,12 +198,12 @@ webgl_local_styles <- function(tree) {
   out <- list()
   if (length(rot) > 0L) {
     out$rotations <- lapply(seq_along(rot), function(i) {
-      list(ref = as.integer(names(rot)[i]), times = as.integer(rot[[i]]))
+      list(ref = node_id(tree, as.integer(names(rot)[i])), times = as.integer(rot[[i]]))
     })
   }
   if (!is.null(clade) && nrow(clade) > 0L) {
     out$cladeColors <- lapply(seq_len(nrow(clade)), function(i) {
-      list(ref = as.integer(clade$node[i]), color = webgl_hex(clade$color[i]))
+      list(ref = node_id(tree, as.integer(clade$node[i])), color = webgl_hex(clade$color[i]))
     })
   }
   if (length(tips) > 0L) {
@@ -269,7 +271,7 @@ webgl_clades <- function(tree) {
   clades <- clades_of(tree)
   if (nrow(clades) == 0L) return(NULL)
   lapply(seq_len(nrow(clades)), function(i) {
-    list(ref = clades$node[i], id = clades$id[i], collapsed = clades$collapsed[i])
+    list(ref = node_id(tree, clades$node[i]), id = clades$id[i], collapsed = clades$collapsed[i])
   })
 }
 
@@ -294,14 +296,15 @@ webgl_branch_color <- function(tree, color_expr) {
                 expr = paste(deparse(spec$value), collapse = ""),
                 mapped = FALSE))
   }
-  n_node <- length(tree$tree$tip.label) + tree$tree$Nnode
+  n_node <- webgl_id_top(tree)
   var <- spec$value
   data <- tree$node_data
   if (is.null(data) || !var %in% names(data)) data <- tree$layout_data
   values <- data[[var]][match(seq_len(n_node), data$node)]
   if (isTRUE(spec$dominant)) {
-    dominant <- dominant_branch_values(tree$tree, data, tree$layout_data[[var]], var, spec$extra)
-    inner <- seq_len(n_node) > length(tree$tree$tip.label)
+    dominant <- dominant_branch_values(tree, data, tree$layout_data[[var]], var, spec$extra)
+    n <- length(tree$tree$tip.label)
+    inner <- node_id(tree, seq.int(n + 1L, n + tree$tree$Nnode))
     values <- as.character(values)
     values[inner] <- dominant[inner]
   }
@@ -394,9 +397,14 @@ webgl_legend <- function(tree) {
   if (length(out) == 0L) NULL else out
 }
 
+# Per-node arrays sent to Studio are indexed by stable node number (position = number - 1).
+webgl_id_top <- function(tree) {
+  max(node_ids_of(tree))
+}
+
 webgl_meta <- function(tree, fields) {
   if (!inherits(tree, "taijitree") || !isTRUE(tree$has_tree)) return(NULL)
-  n_node <- length(tree$tree$tip.label) + tree$tree$Nnode
+  n_node <- webgl_id_top(tree)
   data <- tree$node_data
   cols <- union(setdiff(names(data), "node"), fields)
   if (length(cols) == 0) return(NULL)
@@ -412,6 +420,7 @@ webgl_meta <- function(tree, fields) {
     } else if (is.atomic(v)) {
       out[[nm]] <- list(
         kind = "cat", values = as.character(v),
+        literalNA = if ("NA" %in% as.character(v)) I(which(as.character(v) == "NA")),
         levels = if (is.factor(v)) I(levels(v)) else NULL
       )
     }
@@ -451,7 +460,7 @@ webgl_annotations <- function(tree) {
 
 # Mapped colours are located in the ggplot_build() result by layer position (ggnewscale rewrites earlier layers, so object identity is not used).
 webgl_color_fn <- function(tree) {
-  n_node <- length(tree$tree$tip.label) + tree$tree$Nnode
+  n_node <- webgl_id_top(tree)
   built <- NULL
   function(spec, layer, index) {
     if (!identical(spec$type, "mapped")) {
@@ -461,7 +470,7 @@ webgl_color_fn <- function(tree) {
     data <- built$data[[index]]
     col <- grep("^colour", names(data), value = TRUE)[1]
     rgba <- matrix(webgl_rgba("black"), 4L, n_node)
-    rgba[, layer$data$node] <- webgl_rgba(data[[col]])
+    rgba[, tree$plot$layers[[index]]$data$node] <- webgl_rgba(data[[col]])
     list(color = deparse(as.name(spec$value), backtick = TRUE),
          colorBy = webgl_color_spec(spec),
          colorRgba = webgl_rgba("black"), mapped = TRUE,
@@ -517,7 +526,7 @@ webgl_layers <- function(tree) {
         nodes = I(p$nodes), label = p$label, color = p$color, colorRgba = rgba(p$color),
         barColor = paint(p$bar_color), barRgba = rgba(p$bar_color),
         linewidth = p$linewidth, barOffset = p$bar_offset, labelOffset = p$label_offset, extend = p$extend,
-        align = p$align, angle = p$angle, fontsize = p$fontsize, hjust = p$hjust,
+        align = p$align, angle = p$angle, fontsize = p$fontsize, hjust = p$hjust, vjust = p$vjust,
         family = p$family, bold = p$bold, italic = p$italic,
         box = p$label_box, boxFill = p$fill_color, boxRgba = rgba(p$fill_color)
       )),
@@ -525,7 +534,7 @@ webgl_layers <- function(tree) {
         compact(list(fontsize = p$fontsize, align = isTRUE(p$align),
                      hjust = p$hjust, vjust = p$vjust,
                      family = p$family, bold = p$bold, italic = p$italic)),
-        webgl_text_box(p), color(spec, p$layer, p$layer_index)
+        webgl_text_box(p), color(spec, p$layer, p$layer_index), webgl_row_subset(p)
       ),
       annotation_text = c(
         list(scope = "nodes", nodes = I(as.integer(p$nodes)), source = "values",
@@ -548,7 +557,7 @@ webgl_layers <- function(tree) {
       ),
       tip_points = , node_points = , root_point = c(
         compact(list(size = p$size, shape = p$shape)),
-        color(spec, p$layer, p$layer_index)
+        color(spec, p$layer, p$layer_index), webgl_row_subset(p)
       ),
       tip_point_lines = c(
         list(linetype = webgl_linetype(p$type), linewidth = p$linewidth,
@@ -557,7 +566,7 @@ webgl_layers <- function(tree) {
       ),
       node_labels = c(compact(list(fontsize = p$fontsize, hjust = p$hjust, vjust = p$vjust,
                                    family = p$family, bold = p$bold, italic = p$italic)),
-                      webgl_text_box(p), color(spec, p$layer, p$layer_index)),
+                      webgl_text_box(p), color(spec, p$layer, p$layer_index), webgl_row_subset(p)),
       branch_lengths = c(
         compact(list(digits = p$digits, fontsize = p$fontsize, vjust = p$vjust,
                      family = p$family, bold = p$bold, italic = p$italic)),
@@ -657,7 +666,8 @@ webgl_phylo <- function(tree) {
   tree
 }
 
-webgl_payload <- function(phylo, colors = NULL) {
+# `ids`: stable number of each node of `phylo` (default: its own numbers); `colors$rgba` is indexed by them.
+webgl_payload <- function(phylo, colors = NULL, ids = NULL, id_max = NULL) {
   phylo <- ape::reorder.phylo(phylo, "cladewise")
   edge <- phylo$edge
   n_tip <- length(phylo$tip.label)
@@ -678,17 +688,19 @@ webgl_payload <- function(phylo, colors = NULL) {
     label[!is_tip] <- ifelse(is.na(node_label), "", node_label)
   }
 
+  stable <- if (is.null(ids)) id else ids[id]
   out <- list(
     n = n_tip,
     parent = encode_raw(parent, 4L),
     branch = encode_raw(branch, 4L),
-    id = encode_raw(id, 4L),
+    id = encode_raw(as.integer(stable), 4L),
     label = I(label)
   )
+  if (!is.null(id_max)) out$id_max <- as.integer(id_max)
   if (is.numeric(phylo$root.edge) && length(phylo$root.edge) == 1) out$root_edge <- phylo$root.edge
   if (!is.null(colors$static)) out$color_static <- colors$static
   if (!is.null(colors$rgba)) {
-    out$color_rgba <- jsonlite::base64_enc(as.raw(colors$rgba[, id]))
+    out$color_rgba <- jsonlite::base64_enc(as.raw(colors$rgba[, stable]))
   }
   out
 }
@@ -754,6 +766,7 @@ webgl_extra_data <- function(tree) {
       type <- if (is.numeric(v)) "num" else if (is.logical(v)) "lgl" else "chr"
       values <- if (type == "chr") as.character(v) else as.vector(v)
       webgl_compact(list(name = nm, type = type, values = I(values),
+                         missing = if (type == "chr" && anyNA(v)) I(which(is.na(v))),
                          levels = if (is.factor(v)) I(levels(v))))
     })
     out[[length(out) + 1L]] <- webgl_compact(list(id = id, name = l$params$data_expr,
@@ -887,4 +900,10 @@ webgl_pie_params <- function(p, id_of) {
     if (is.null(out[[nm]])) out[nm] <- list(NULL)
   }
   out
+}
+
+# The nodes a point or label layer drew when its `data` selected rows, with that R code.
+webgl_row_subset <- function(p) {
+  if (is.null(p$data_expr)) return(NULL)
+  list(nodes = I(as.integer(p$nodes)), codeData = p$data_expr)
 }

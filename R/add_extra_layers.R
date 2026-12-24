@@ -303,7 +303,7 @@ extra_layer_data <- function(x, data, by, caller) {
   tree_key <- if (identical(tree_by, "label")) {
     x$tree$tip.label
   } else if (identical(tree_by, "node")) {
-    seq_len(n_tip)
+    node_id(x, seq_len(n_tip))
   } else {
     ld <- x$layout_data
     if (!tree_by %in% names(ld)) {
@@ -312,7 +312,7 @@ extra_layer_data <- function(x, data, by, caller) {
     }
     tips <- visible_tip_data(ld)
     keys <- rep(NA, n_tip)
-    keys[tips$node] <- as.character(tips[[tree_by]])
+    keys[node_index_of(x, tips$node)] <- as.character(tips[[tree_by]])
     keys
   }
   tree_key <- extra_key_chr(tree_key)
@@ -332,7 +332,7 @@ extra_layer_data <- function(x, data, by, caller) {
             tree_by, "` and are not drawn: ", extra_examples(bad), ".",
             call. = FALSE)
   }
-  data <- set_extra_nodes(data, node)
+  data <- set_extra_nodes(data, node_id(x, node))
   data <- data[!is.na(node), , drop = FALSE]
   if (nrow(data) == 0) {
     stop("No row of `data` matched a tip of the tree by `", data_by,
@@ -605,7 +605,7 @@ extra_cell_frames <- function(p, axis, tr) {
 }
 
 extra_value_guides <- function(p, axis, tr, out) {
-  breaks <- extra_breaks(tr$limits)
+  breaks <- extra_breaks(tr$limits, room_mm = (tr$r1 - tr$r0) * (axis$mm_per_unit %||% Inf))
   rr <- tr$r0 + extra_unit(breaks$at, tr$limits) * (tr$r1 - tr$r0)
   lo <- min(axis$pos) - axis$half
   hi <- max(axis$pos) + axis$half
@@ -625,13 +625,46 @@ extra_value_guides <- function(p, axis, tr, out) {
   out
 }
 
-# Ticks match a continuous ggplot2 axis (five labeling::extended breaks, format() labels).
-extra_breaks <- function(limits) {
-  sc <- ggplot2::scale_x_continuous(limits = limits)
-  at <- sc$get_breaks()
-  at <- at[!is.na(at) & at >= limits[1] - 1e-10 * diff(limits) &
-             at <= limits[2] + 1e-10 * diff(limits)]
+# Ticks match a continuous ggplot2 axis (five labeling::extended breaks, format() labels). Along a track only
+# `room_mm` long, fewer breaks are taken until neighbouring labels, each the font size of axis text tall, keep 0.3 mm
+# apart.
+extra_breaks <- function(limits, room_mm = Inf) {
+  pick <- function(n) {
+    at <- ggplot2::scale_x_continuous(limits = limits, n.breaks = n)$get_breaks()
+    at[!is.na(at) & at >= limits[1] - 1e-10 * diff(limits) & at <= limits[2] + 1e-10 * diff(limits)]
+  }
+  at <- all <- pick(NULL)
+  if (is.finite(room_mm) && length(at) > 1 && diff(limits) > 0) {
+    need <- extra_axis_text_mm() + 0.3
+    fits <- function(at) length(at) < 2 || min(diff(sort(at))) / diff(limits) * room_mm >= need
+    n <- length(at)
+    while (!fits(at) && n > 2) {
+      n <- n - 1L
+      cand <- pick(n)
+      if (length(cand) >= 2L && length(cand) < length(at)) at <- cand
+    }
+    if (!fits(at)) at <- all[c(1L, length(all))]
+    if (!fits(at)) at <- at[1L]
+  }
   list(at = at, labels = format(at, trim = TRUE))
+}
+
+extra_axis_text_mm <- function() {
+  .extra_defaults$text_pt * 25.4 / 72.27
+}
+
+# Physical length of a data unit (mm) on the panel, for spacing axis labels; equal-aspect layouts span the outer
+# radius of the tracks across the shorter side of the panel.
+extra_mm_per_unit <- function(x, axis, tracks) {
+  k <- switch(x$unit %||% "mm", mm = 1, cm = 10, `in` = 25.4)
+  w <- x$width * k
+  h <- x$height * k
+  if (!is.numeric(w) || !is.numeric(h) || is.na(w) || is.na(h)) return(Inf)
+  outer <- max(c(vapply(tracks, function(t) t$r1, numeric(1)), x$layout_data$r), na.rm = TRUE)
+  if (axis$kind == "polar") return(min(w, h) / (2 * 1.05 * outer))
+  inner <- min(x$layout_data$x, na.rm = TRUE)
+  if (axis$kind == "dendrogram") return(h / (1.05 * max(outer - inner, 1e-9)))
+  w / (1.05 * max(outer - inner, 1e-9))
 }
 
 extra_bar_frames <- function(p, axis, tr) {
@@ -696,6 +729,7 @@ extra_refresh <- function(x) {
   if (length(idx) == 0) return(x)
   axis <- if (x$layout %in% .extra_layouts) extra_tip_axis(x)
   tracks <- if (!is.null(axis)) extra_track_layout(x, axis)
+  if (!is.null(axis) && length(tracks)) axis$mm_per_unit <- extra_mm_per_unit(x, axis, tracks)
   panel_axis <- NULL
   if (any(vapply(x$layers[idx], extra_in_panel, logical(1)))) {
     panel_axis <- extra_panel_axis(x)
@@ -722,8 +756,14 @@ extra_refresh <- function(x) {
     for (slot in names(p$layer_index)) {
       dat <- frames[[slot]]
       if (is.null(dat)) next
-      x$plot$layers[[p$layer_index[[slot]]]]$data <- dat
-      if (!is.null(dat$.shade)) x$plot$layers[[p$layer_index[[slot]]]]$aes_params$fill <- dat$.shade
+      li <- p$layer_index[[slot]]
+      if (is.null(dat$.shade)) {
+        x <- set_layer_fields(x, li, data = dat)
+      } else {
+        aes_params <- x$plot$layers[[li]]$aes_params
+        aes_params$fill <- dat$.shade
+        x <- set_layer_fields(x, li, data = dat, aes_params = aes_params)
+      }
       xs <- c(xs, dat$x, dat$xmin, dat$xmax, dat$xend)
       ys <- c(ys, dat$y, dat$ymin, dat$ymax, dat$yend)
     }
@@ -865,7 +905,7 @@ extra_cell_layer <- function(x, type, caller, data, data_expr, by, columns, vari
   variable <- extra_column_arg(variable, dat, "variable")
   value <- extra_column_arg(value, dat, "value")
   rec <- extra_long_records(dat, columns, variable, value, caller,
-                            x$tree$tip.label, allow_value_only = discrete_only)
+                            tip_labels_by_id(x), allow_value_only = discrete_only)
   values <- rec$value
   if (discrete_only) {
     if (!is.factor(values)) values <- ifelse(is.na(values), NA_character_, as.character(values))

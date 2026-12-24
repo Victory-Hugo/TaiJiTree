@@ -1,0 +1,310 @@
+/*-- scss:defaults --*/
+$font-family-sans-serif: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Segoe UI", Roboto, Arial, sans-serif;
+$font-family-monospace: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+$font-size-root: 17px;
+$line-height-base: 1.65;
+$headings-font-weight: 600;
+$border-radius: 14px;
+$toc-font-size: 0.8125rem;
+
+/*-- scss:rules --*/
+::selection {
+  background: $tt-selection;
+}
+
+body {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  font-feature-settings: "kern";
+  letter-spacing: -0.011em;
+}
+
+p, li {
+  text-wrap: pretty;
+}
+
+// Headings: tight tracking and a calm rhythm.
+h1, h2, h3, h4, .title {
+  letter-spacing: -0.024em;
+  text-wrap: balance;
+}
+
+h1.title {
+  font-size: clamp(2.1rem, 4.2vw, 2.9rem);
+  font-weight: 700;
+  line-height: 1.07;
+  margin-bottom: 0.6rem;
+}
+
+.quarto-title .subtitle, .quarto-title p.description {
+  color: $tt-muted;
+  font-size: 1.2rem;
+  line-height: 1.45;
+}
+
+#title-block-header {
+  margin-bottom: 2.25rem;
+}
+
+h2 {
+  font-size: 1.75rem;
+  font-weight: 650;
+  line-height: 1.15;
+  margin-top: 3.4rem;
+  margin-bottom: 0.9rem;
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+h3 {
+  font-size: 1.25rem;
+  line-height: 1.25;
+  margin-top: 2.4rem;
+  margin-bottom: 0.6rem;
+}
+
+h2 .anchorjs-link, h3 .anchorjs-link {
+  color: $tt-faint;
+}
+
+// Links.
+a {
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+a:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+
+// Brand line with the logo above the article.
+.tt-brand {
+  display: flex;
+  align-items: center;
+  margin: 0.75rem 0 2.5rem;
+}
+
+.tt-brand a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: $body-color;
+  font-size: 1.05rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  text-decoration: none;
+  opacity: 0.92;
+  transition: opacity 0.15s ease;
+}
+
+.tt-brand a:hover {
+  opacity: 1;
+  text-decoration: none;
+}
+
+.tt-brand img {
+  width: 30px;
+  height: 30px;
+}
+
+// Code blocks in the ink-ice palette.
+div.sourceCode, pre:not(.sourceCode) {
+  background-color: $code-block-bg;
+  border: 1px solid $tt-code-border;
+  border-radius: $border-radius;
+  margin: 1.5rem 0;
+}
+
+div.sourceCode {
+  padding: 0;
+  overflow: hidden;
+}
+
+div.sourceCode pre.sourceCode, pre:not(.sourceCode) {
+  margin: 0;
+  padding: 1.05rem 1.25rem;
+  background: transparent;
+  border: none;
+  color: $tt-code-text;
+}
+
+pre:not(.sourceCode) {
+  padding: 1.05rem 1.25rem;
+}
+
+pre code, pre.sourceCode code {
+  font-size: 0.82rem;
+  line-height: 1.7;
+  color: $tt-code-text;
+}
+
+// Output printed by code: quieter, no box of its own.
+.cell-output pre, .cell-output-stdout pre {
+  background: transparent;
+  border: none;
+  padding: 0.25rem 1.25rem 0.5rem;
+  margin: -0.75rem 0 1.5rem;
+}
+
+.cell-output pre code {
+  color: $tt-muted;
+}
+
+div.sourceCode code span.fu { color: $tt-tok-function; }
+div.sourceCode code span.kw, div.sourceCode code span.cf, div.sourceCode code span.cn,
+div.sourceCode code span.bu, div.sourceCode code span.im { color: $tt-tok-keyword; font-weight: 500; }
+div.sourceCode code span.st, div.sourceCode code span.ch, div.sourceCode code span.ss,
+div.sourceCode code span.vs, div.sourceCode code span.sc { color: $tt-tok-string; }
+div.sourceCode code span.dv, div.sourceCode code span.fl, div.sourceCode code span.bn,
+div.sourceCode code span.dc { color: $tt-tok-number; }
+div.sourceCode code span.co, div.sourceCode code span.do, div.sourceCode code span.an,
+div.sourceCode code span.cv, div.sourceCode code span.in { color: $tt-tok-comment; font-style: italic; }
+div.sourceCode code span.op, div.sourceCode code span.ot { color: $tt-tok-operator; }
+div.sourceCode code span.at { color: $tt-tok-argument; }
+div.sourceCode code span.va, div.sourceCode code span.ex { color: $tt-code-text; }
+
+:not(pre) > code {
+  background-color: $tt-code-inline-bg;
+  color: $code-color;
+  border-radius: 6px;
+  padding: 0.12em 0.4em;
+  font-size: 0.86em;
+}
+
+// Copy button: quiet until the block is hovered.
+.code-copy-button {
+  top: 0.55rem !important;
+  right: 0.55rem !important;
+  border-radius: 8px;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+div.sourceCode:hover .code-copy-button, .code-copy-button:focus {
+  opacity: 0.75;
+}
+
+// Figures: a card as wide as the code above it, the image centred inside.
+.cell-output-display:has(img), .quarto-layout-panel {
+  background: $tt-surface;
+  border-radius: 18px;
+  box-shadow: $tt-shadow;
+  padding: 1.25rem;
+  margin-top: 2rem;
+  margin-bottom: 2.25rem;
+  text-align: center;
+}
+
+.quarto-figure, figure.figure, .quarto-figure p {
+  margin: 0;
+}
+
+.cell-output-display img, .quarto-figure img, p > img {
+  display: block;
+  margin-left: auto;
+  margin-right: auto;
+  max-width: 100%;
+  height: auto;
+}
+
+.quarto-layout-row {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 1rem;
+  align-items: center;
+}
+
+.quarto-layout-cell {
+  flex: 1 1 0 !important;
+  min-width: 0;
+}
+
+.quarto-layout-cell img {
+  width: 100% !important;
+}
+
+.quarto-layout-panel .cell-output-display:has(img) {
+  background: none;
+  box-shadow: none;
+  padding: 0;
+  margin: 0;
+}
+
+figcaption, .figure-caption {
+  color: $tt-muted;
+  font-size: 0.88rem;
+  margin-top: 0.75rem;
+}
+
+// Tables with hairlines only.
+table {
+  font-size: 0.92rem;
+}
+
+table > :not(caption) > * > * {
+  border-bottom-color: $tt-hairline;
+}
+
+thead th {
+  color: $tt-muted;
+  font-weight: 600;
+}
+
+// Notes.
+.callout {
+  border: 1px solid $tt-hairline !important;
+  border-left: 3px solid $primary !important;
+  border-radius: 12px;
+  box-shadow: none;
+}
+
+blockquote {
+  border-left: 3px solid $primary;
+  padding: 0.2rem 0 0.2rem 1rem;
+  color: $tt-muted;
+}
+
+hr {
+  border-color: $tt-hairline;
+  opacity: 1;
+}
+
+// Table of contents.
+#TOC, nav[role="doc-toc"] {
+  font-size: $toc-font-size;
+}
+
+#toc-title {
+  color: $tt-faint;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+nav[role="doc-toc"] a, #TOC a {
+  color: $tt-muted;
+}
+
+nav[role="doc-toc"] a:hover, #TOC a:hover {
+  color: $body-color;
+  text-decoration: none;
+}
+
+nav[role="doc-toc"] a.active, #TOC a.active {
+  color: $primary;
+  font-weight: 600;
+  border-left-color: $primary !important;
+}
+
+.quarto-color-scheme-toggle {
+  opacity: 0.7;
+  transition: opacity 0.15s ease;
+}
+
+.quarto-color-scheme-toggle:hover {
+  opacity: 1;
+}

@@ -6,7 +6,7 @@ import { labelOf, idOf } from "./model.js";
 import { keyString } from "./table.js";
 import { guessKey } from "./meta.js";
 import { paletteColors, rampColors, rampAt, rampAtShared, discreteColors, hexRgba, levelsOf, DEFAULT_CONTINUOUS } from "./colormap.js";
-import { axisTicks } from "./ticks.js";
+import { axisTicks, fitTicks } from "./ticks.js";
 import { HIDDEN_Y } from "./geometry.js";
 import { GG_PT } from "./styles.js";
 import { fontCss } from "./fonts.js";
@@ -1263,7 +1263,8 @@ function valueGuides(axis, tr, p) {
   const { breaks, labels } = axisTicks(tr.limits[0], tr.limits[1]);
   const rr = breaks.map((x) => tr.r0 + ((x - tr.limits[0]) / (tr.limits[1] - tr.limits[0])) * (tr.r1 - tr.r0));
   const draws = p.grid ? [{ verts: Float32Array.from(arcLines(axis, rr)), lines: true, color: [...hexRgba(EXTRA.gridColor).slice(0, 3).map((c) => c / 255), 1], width: EXTRA.gridLinewidth * LINEWIDTH_PX, grid: true }] : [];
-  const guide = p.axis ? { from: axis.project(axis.start, tr.r0), to: axis.project(axis.start, tr.r1), ticks: rr.map((r, i) => ({ at: axis.project(axis.start, r), label: labels[i] })) } : null;
+  const at = (x) => axis.project(axis.start, tr.r0 + ((x - tr.limits[0]) / (tr.limits[1] - tr.limits[0])) * (tr.r1 - tr.r0));
+  const guide = p.axis ? { from: axis.project(axis.start, tr.r0), to: axis.project(axis.start, tr.r1), lo: tr.limits[0], hi: tr.limits[1], at, ticks: rr.map((r, i) => ({ at: axis.project(axis.start, r), label: labels[i] })) } : null;
   return { draws, guide };
 }
 
@@ -1980,11 +1981,14 @@ export function drawExtra2d(app, ctx, v, layer) {
   ctx.beginPath();
   ctx.moveTo(a.x, a.y);
   ctx.lineTo(z.x, z.y);
-  for (const tk of g.ticks) {
+  // Labels are thinned on screen: each needs the text size along the axis plus 0.3 mm.
+  const fitted = g.at ? fitTicks(g.lo, g.hi, Math.hypot(z.x - a.x, z.y - a.y), EXTRA.textPt * PT_PX + 0.3 * (96 / 25.4)) : null;
+  const ticks = fitted ? fitted.breaks.map((x, i) => ({ at: g.at(x), label: fitted.labels[i] })) : g.ticks;
+  for (const tk of ticks) {
     const f = screenFrame(app, v, tk.at, axis.away);
     ctx.moveTo(f.x, f.y);
     ctx.lineTo(f.x + f.dx * EXTRA.tickPx, f.y + f.dy * EXTRA.tickPx);
   }
   ctx.stroke();
-  for (const tk of g.ticks) text(screenFrame(app, v, tk.at, axis.away), tk.label, EXTRA.tickPx * 2);
+  for (const tk of ticks) text(screenFrame(app, v, tk.at, axis.away), tk.label, EXTRA.tickPx * 2);
 }

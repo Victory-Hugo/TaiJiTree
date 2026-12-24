@@ -248,11 +248,13 @@ test_that("circular align tip 标签自动外边距不破坏等比坐标", {
   p <- taijitree(tree) |>
     add_circular_tree() |>
     add_tip_labels(align = TRUE)
-  built <- ggplot2::ggplot_build(p$plot)
-  margin <- grid::convertUnit(p$plot$theme$plot.margin, "mm",
+  plot <- taijitree_plot(p)
+  built <- ggplot2::ggplot_build(plot)
+  margin <- grid::convertUnit(plot$theme$plot.margin, "mm",
                               valueOnly = TRUE)
 
   expect_true(all(margin > 10))
+  expect_equal(outside(text_boxes(p)), 0)
   expect_equal(built$layout$coord$ratio, 1)
   expect_equal(built$layout$coord$clip, "off")
 })

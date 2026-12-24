@@ -29,7 +29,7 @@ nodes <- data.frame(node = seq_len(n),
 nodes$grp[seq(7, 400, 17)] <- NA
 # R colours of the branch of every node, keyed by tip set (count|first label|last label) so that nodes match across renumbering
 dump <- function(p) {
-  m <- webgl_branch_color(p, NULL)$colors$rgba
+  m <- webgl_branch_color(p, NULL)$colors$rgba[, node_ids_of(p), drop = FALSE]
   tr <- p$tree
   k <- length(tr$tip.label)
   pp <- ape::prop.part(tr)

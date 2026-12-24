@@ -14,6 +14,7 @@ try {
   const errors = [];
   page.on("pageerror", e => errors.push(e.message));
   await page.goto(pathToFileURL(join(root, "index.html")).href + "?legacyFixture");
+  page.on("dialog", d => /example|示例/.test(d.message()) ? d.accept() : d.dismiss());
   await page.waitForFunction(() => window.taijitree?.tree);
   await page.evaluate(() => { document.querySelector("#scientificExample").value = "life"; document.querySelector("#loadExample").click(); });
   await page.waitForFunction(() => window.taijitree?.tree?.n === 1500);

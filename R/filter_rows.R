@@ -65,3 +65,19 @@ apply_row_selector <- function(selector, data, arg = "data") {
   }
   out
 }
+
+# Rows a layer draws: those `selector` keeps of the rows the layer would draw (NULL keeps all), in their order.
+select_layer_rows <- function(rows, selector, arg = "data") {
+  if (is.null(selector)) return(rows)
+  kept <- apply_row_selector(selector, rows, arg)
+  if (!"node" %in% names(kept)) {
+    stop("`", arg, "` must keep the `node` column.", call. = FALSE)
+  }
+  rows[rows$node %in% kept$node, , drop = FALSE]
+}
+
+# The code of a `data` argument, for R code written from TaiJiTree Studio.
+layer_data_expr <- function(expr) {
+  if (is.null(expr)) return(NULL)
+  paste(deparse(expr, width.cutoff = 500L), collapse = " ")
+}

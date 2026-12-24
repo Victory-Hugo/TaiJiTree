@@ -1254,13 +1254,20 @@ export function createDataViewer({ root, app: first, download, baseName, scriptF
   }
   $("dvCsv").addEventListener("click", exportCsv);
 
-  function exportZip() {
-    const files = scriptFiles();
+  async function exportZip() {
     const dirty = [...states.values()].some((s) => s.editor.dirty);
-    download(new Blob([zipStore(files)], { type: "application/zip" }), files[0].name.replace(/\.R$/, "") + "_data.zip");
-    report = dirty ? [{ level: "warn", text: t("dv.zipDirty") }] : [{ level: "ok", text: t("dv.zipDone", { n: files.length }) }];
-    renderReport();
+    if (dirty && !window.confirm(t("dv.pending"))) return;
+    try {
+      const files = await scriptFiles();
+      if (!files) return;
+      download(new Blob([zipStore(files)], { type: "application/zip" }), files[0].name.replace(/\.R$/, "") + "_data.zip");
+      report = [{ level: dirty ? "warn" : "ok", text: t(dirty ? "dv.zipDirty" : "dv.zipDone", { n: files.length }) }];
+      renderReport();
+    } catch (e) {
+      window.alert(t("export.failed", { message: e.message }));
+    }
   }
+  $("codeZip").addEventListener("click", exportZip);
   $("dvZip").addEventListener("click", exportZip);
 
   // ---- Open, close, width ----

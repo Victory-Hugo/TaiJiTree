@@ -82,9 +82,10 @@ let ff;
 try {
   ff = await firefox.launch({ firefoxUserPrefs: { "webgl.force-enabled": true, "webgl.disabled": false } });
 } catch (e) {
+  if (!String(e).includes("Executable doesn't exist")) throw e;
   console.log("跳过 Firefox：", String(e).split("\n")[0]);
   console.log("collapse-browsers OK（仅 Chromium）");
-  process.exit(0);
+  process.exit(77);
 }
 const b = await run(ff);
 await ff.close();

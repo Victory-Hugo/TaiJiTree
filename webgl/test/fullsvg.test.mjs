@@ -5,6 +5,7 @@ import { LAYOUTS } from "../src/scene.js";
 import { View } from "../src/view.js";
 import { collectFullTree, collectVector, fullTreeView, svgBlob, svgChunks, toSVG, writeSvgFile, FULL_MAX_PX } from "../src/vector.js";
 import { loadFont } from "../src/pdffont.js";
+import { drawAxis } from "../src/theme.js";
 import { makeApp, shownTips, annoDrawsOf, annoTextsOf } from "./fullapp.mjs";
 
 const font = await loadFont();
@@ -181,4 +182,20 @@ test("全部标签策略可扩展画布且保持比例与间距；自动策略�
   const [ax, ay] = extent(auto.view);
   assert.ok(Math.abs(ax / ay - fx / fy) < 1e-6 * (fx / fy));
   assert.ok(auto.labels.drawn < 20000);
+});
+
+test("枝长坐标轴主题只画刻度与刻度标签，不画内部列名 x 作为标题", () => {
+  const app = makeApp("rectangular", 40, { collapse: false, annotate: false });
+  for (const preset of ["tree2", "dendrogram"]) {
+    app.theme = { ...app.theme, preset };
+    const texts = [];
+    const ctx = new Proxy({ fillText: (s) => texts.push(String(s)), measureText: () => ({ width: 10 }) }, {
+      get: (o, k) => (k in o ? o[k] : () => {}),
+      set: () => true,
+    });
+    drawAxis(app, ctx, app.view);
+    assert.ok(texts.length >= 3, preset);
+    assert.ok(!texts.includes("x"), preset);
+    assert.ok(texts.every((s) => Number.isFinite(Number(s))), preset);
+  }
 });

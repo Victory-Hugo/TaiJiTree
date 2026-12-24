@@ -16,7 +16,8 @@ __pycache__/
 inst/doc/
 site/
 data-raw/GTDB-R232/
-/vignettes/
+/vignettes/.quarto/
+/vignettes/**/*.quarto_ipynb
 webgl/node_modules/
 webgl/dist/
 webgl/data/*

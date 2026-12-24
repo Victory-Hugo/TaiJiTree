@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { parseR, tokenize, deparse, RScriptError } from "../src/rscript.js";
 import { readScript } from "../src/rimport.js";
+import { generateR } from "../src/rcode.js";
 import { parseNewick } from "../src/model.js";
 
 const NEWICK = "(((a:1,b:1)x:1,(c:1,d:1)y:1)z:1,(e:1,f:1)w:1,g:2);";
@@ -177,6 +178,14 @@ test("adjust_collapse() and keep_collapse are read from a script", () => {
   assert.equal(err(() => readScript(script(`taijitree(tree) |> adjust_collapse(map = "x.tsv") |> add_rectangular_tree()`), ctx())).code, "unsupportedArgument");
 });
 
+test("remove_clade(node =) of a tree from R keeps the node numbers and keep_collapse, and is written back as such", () => {
+  const r = readScript("taijitree(x$tree) |>\n  remove_clade(node = 9, keep_collapse = FALSE) |>\n  adjust_reroot(node = 3) |>\n  add_rectangular_tree()", ctx({ source: { kind: "widget", expr: "x$tree" } }));
+  assert.deepEqual(r.config.source.reroots, [{ remove: "clade", refs: [9], keepCollapse: false }, { ref: 3, branch: false, position: 0.5 }]);
+  assert.match(generateR(r.config).code, /remove_clade\(node = 9, keep_collapse = FALSE\) \|>\n\s*adjust_reroot\(node = 3\)/);
+  const tips = readScript(`tree <- ape::read.tree(text = "${NEWICK}")\ntaijitree(tree) |> remove_clade(tips = c("a", "b"), keep_collapse = FALSE) |> add_rectangular_tree()`, ctx());
+  assert.match(generateR(tips.config).code, /remove_clade\(tips = c\("a", "b"\), keep_collapse = FALSE\)/);
+});
+
 test("add_extra_ridge(): every argument becomes the Studio parameter of the same meaning", () => {
   const code = `
 d <- data.frame(label = c("a", "b", "c"), y = c(1, 2, 3), g = c("x", "y", "x"), check.names = FALSE)
@@ -194,4 +203,23 @@ taijitree(tree) |> add_tree(show_all_tip = TRUE) |>
   );
   const pre = readScript(`d <- data.frame(label = "a", x = 1, k = 2, check.names = FALSE)\ntaijitree(tree) |> add_tree(show_all_tip = TRUE) |> add_extra_ridge(data = d, stats = c(y = "x", density = "k"))`, ctx());
   assert.deepEqual(pre.config.layers.find((x) => x.type === "extra_ridge").params.stats, { y: "x", density: "k" });
+});
+
+test("point and label layers read data = as R draws it: a node list, its own kind, the other kind, or a refused filter", () => {
+  const r = readScript(
+    `taijitree(tree) |> add_tree(show_all_tip = TRUE) |>
+       add_tip_points(data = filter_rows(node %in% c(1, 3))) |>
+       add_node_labels(data = filter_rows(node %in% ape::getMRCA(tree, c("a", "b")))) |>
+       add_tip_labels(data = filter_rows(isTip)) |>
+       add_node_points(data = filter_rows(isTip)) |>
+       add_tip_points(data = all_rows())`,
+    ctx()
+  );
+  const [pts, labs, tipLabs, nodePts, allPts] = r.config.layers.slice(1).map((l) => l.params);
+  assert.deepEqual(pts.nodes, [["a", "a"], ["c", "c"]]);
+  assert.deepEqual(labs.nodes, [["a", "b"]]);
+  assert.equal(tipLabs.nodes, undefined);
+  assert.deepEqual(nodePts.nodes, []);
+  assert.equal(allPts.nodes, undefined);
+  assert.equal(err(() => readScript("taijitree(tree) |> add_tree(show_all_tip = TRUE) |> add_tip_points(data = filter_rows(dN > 1))", ctx())).code, "computedValue");
 });

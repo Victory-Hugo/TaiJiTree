@@ -15,8 +15,9 @@ studio_fixture <- function() {
   kids <- descendant_tip_counts(tr)
   inner <- (61:n)[kids[61:n] >= 3 & kids[61:n] <= 8]
   pick <- integer(0)
+  x <- taijitree(tr, verbose = FALSE)
   for (v in inner) {
-    if (all(vapply(pick, function(u) !(u %in% highlight_descendant_nodes(tr, v)) && !(v %in% highlight_descendant_nodes(tr, u)), logical(1)))) pick <- c(pick, v)
+    if (all(vapply(pick, function(u) !(u %in% highlight_descendant_nodes(x, v)) && !(v %in% highlight_descendant_nodes(x, u)), logical(1)))) pick <- c(pick, v)
   }
   list(tr = tr, nd = nd, pick = pick)
 }

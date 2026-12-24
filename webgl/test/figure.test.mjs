@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { linkColors, checkFigure, clampSplit, cubicPoints, figureOf, keyIndex, linkCubic, matchLinks, normalizeLinkStyle, panelRects, readRelations, tipKeys, LINK_DEFAULT, mergeLegends, migrateFigure, normalizeFigure } from "../src/figure.js";
+import { linkColors, checkFigure, clampSplit, cubicPoints, figureOf, keyIndex, linkCubic, matchLinks, normalizeLinkStyle, panelRects, readRelations, reserveLegend, tipKeys, LINK_DEFAULT, mergeLegends, migrateFigure, normalizeFigure } from "../src/figure.js";
 import { generateFigureR } from "../src/rcode.js";
 import { readDelimited } from "../src/table.js";
 import { parseNewick } from "../src/model.js";
@@ -143,4 +143,14 @@ test("连线样式：线形与颜色映射列的规范化，生成的 R 代码�
     links: [{ from: "tree1", to: "tree2", fromCol: "l", toCol: "r", dataset: "d1", data: { id: "d1", name: "rel.csv", format: "csv", table: rel }, style: st }],
   });
   assert.match(code, /linetype = "dashed", color_by = "clade", palette = c\("#112233", "#445566"\), na_color = "#000000"/);
+});
+
+test("画布上的面板为右侧或底部的汇总图例留出位置，已留足空间的面板不动", () => {
+  const box = { w: 100, h: 60 };
+  assert.deepEqual(reserveLegend({ x: 20, y: 20, w: 600, h: 300 }, box, "right", 700, 400, 6), { x: 20, y: 20, w: 574, h: 300 });
+  assert.deepEqual(reserveLegend({ x: 20, y: 20, w: 300, h: 360 }, box, "bottom", 700, 400, 6), { x: 20, y: 20, w: 300, h: 314 });
+  const clear = { x: 20, y: 20, w: 300, h: 200 };
+  assert.deepEqual(reserveLegend(clear, box, "right", 700, 400, 6), clear);
+  assert.deepEqual(reserveLegend(clear, null, "right", 700, 400, 6), clear);
+  assert.deepEqual(reserveLegend({ x: 680, y: 0, w: 20, h: 10 }, box, "right", 700, 400, 6).w, 1);
 });

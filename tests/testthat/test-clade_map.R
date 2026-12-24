@@ -106,7 +106,7 @@ for (case in doc$inherit) {
     expect_equal(info$clade_id, as.character(vapply(case$expect, `[[`, "", "id")))
     expect_equal(info$state, as.character(vapply(case$expect, `[[`, "", "state")))
     for (i in seq_along(case$expect)) {
-      expect_equal(tips_below(out$tree, info$node[i]), chars(case$expect[[i]]$tips))
+      expect_equal(tips_below(out$tree, node_index_of(out, info$node[i])), chars(case$expect[[i]]$tips))
     }
     dropped <- out$clade_dropped
     expect_equal(if (is.null(dropped)) character(0) else dropped$id, as.character(vapply(case$dropped, `[[`, "", "id")))
@@ -247,9 +247,9 @@ test_that("carrying clades over keeps tips, branch lengths and node data", {
   plain <- remove_tip(taijitree(tree, verbose = FALSE), "d")
   expect_equal(out$tree$edge.length, plain$tree$edge.length)
   expect_equal(out$tree$tip.label, plain$tree$tip.label)
-  expect_equal(out$node_data$v[match(seq_along(out$tree$tip.label), out$node_data$node)],
+  expect_equal(out$node_data$v[match(node_id(out, seq_along(out$tree$tip.label)), out$node_data$node)],
                traits$v[match(out$tree$tip.label, traits$label)])
-  expect_equal(tips_below(out$tree, clade_info(out)$node), c("c", "e"))
+  expect_equal(tips_below(out$tree, node_index_of(out, clade_info(out)$node)), c("c", "e"))
 })
 
 test_that("files keep labels as text and can be read back in every format", {
@@ -318,7 +318,7 @@ test_that("a drawn tree collapsed by collapse_nodes has clades that carry over",
   expect_equal(clade_info(drawn)$clade_id, "Clade_1")
   sub <- adjust_prune(drawn, tips = c("a", "c"))
   expect_equal(clade_info(sub)$clade_id, "Clade_1")
-  expect_equal(tips_below(sub$tree, clade_info(sub)$node), c("d", "e"))
+  expect_equal(tips_below(sub$tree, node_index_of(sub, clade_info(sub)$node)), c("d", "e"))
 })
 
 test_that("clades reach the widget data and survive a re-rooting of unchanged clades", {
@@ -331,7 +331,7 @@ test_that("clades reach the widget data and survive a re-rooting of unchanged cl
   expect_equal(unlist(data$collapse_nodes), clade_info(x)$node[1])
   moved <- adjust_reroot(taijitree(tree, verbose = FALSE) |> adjust_collapse(tips = list(inner = c("d", "e"))),
                          tips = c("f", "g"))
-  expect_equal(tips_below(moved$tree, clade_info(moved)$node), c("d", "e"))
+  expect_equal(tips_below(moved$tree, node_index_of(moved, clade_info(moved)$node)), c("d", "e"))
 })
 
 test_that("the configuration of Studio restores clades in R", {
@@ -368,4 +368,16 @@ test_that("a table with sample colours and data columns from Studio reads by col
   colored <- adjust_clade_color(p, tips = as.list(raw$tip_label), color = raw$color_hex)
   eff <- clade_color_values(colored)
   expect_equal(unname(eff[match(raw$tip_label, tree$tip.label)]), raw$color_hex)
+})
+
+test_that("match_clade_map() reports node numbers of the input tree after an edit", {
+  set.seed(2)
+  p <- taijitree(ape::rtree(12), verbose = FALSE) |> remove_tip("t1")
+  tips <- p$tree$tip.label[1:3]
+  map <- data.frame(tip_label = tips, clade_id = "A")
+  expected <- node_id(p, ape::getMRCA(p$tree, tips))
+  expect_identical(match_clade_map(p, map)$clades$node, expected)
+  q <- adjust_collapse(p, map)
+  expect_identical(clade_info(q)$node, expected)
+  expect_identical(q$clade_report$clades$node, expected)
 })

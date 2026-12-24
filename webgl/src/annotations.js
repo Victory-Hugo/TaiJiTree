@@ -7,7 +7,7 @@ export const UNROOTED = ["ape"];
 
 export const BALANCE_DEFAULTS = { shape: "auto", fill: "steelblue", fillRgba: [70, 130, 180, 255], border: "white", borderRgba: [255, 255, 255, 255], linewidth: 0.5, alpha: 0.5, extend: 0, extendto: null, expand: 0, linetype: "solid" };
 export const HIGHLIGHT_DEFAULTS = { gradient: false, gradientDirection: "right", gradientLength: 2, shape: "auto", fill: "steelblue", fillRgba: [70, 130, 180, 255], border: null, borderRgba: null, linewidth: 0.5, alpha: 0.5, extend: 0, extendto: null, expand: 0, linetype: "solid" };
-export const LABEL_DEFAULTS = { family: null, bold: null, italic: null, linewidth: 0.5, hjust: 0.5, color: "black", colorRgba: [0, 0, 0, 255], barColor: null, barRgba: null, barOffset: 0, labelOffset: 0, extend: 0, align: false, angle: 0, fontsize: "auto", box: false, boxFill: "white", boxRgba: [255, 255, 255, 255] };
+export const LABEL_DEFAULTS = { family: null, bold: null, italic: null, linewidth: 0.5, hjust: null, vjust: null, color: "black", colorRgba: [0, 0, 0, 255], barColor: null, barRgba: null, barOffset: 0, labelOffset: 0, extend: 0, align: false, angle: 0, fontsize: "auto", box: false, boxFill: "white", boxRgba: [255, 255, 255, 255] };
 
 function medianStep(u) {
   for (let i = 1; i < u.length; i++) {
@@ -385,7 +385,7 @@ export function cladeLabelGeometry(scene, tree, lay, spec) {
   if (lo > hi) return null;
   const f = frame(scene, tree, lay);
   const bar = (spec.align ? f.tipDepth : deep) + spec.barOffset;
-  const text = { label: spec.label, rgba: spec.colorRgba, size: spec.fontsize === "auto" ? 12 : spec.fontsize * (96 / 72), box: spec.box ? spec.boxRgba : null, angle: spec.angle, hjust: spec.hjust };
+  const text = { label: spec.label, rgba: spec.colorRgba, size: spec.fontsize === "auto" ? 12 : spec.fontsize * (96 / 72), box: spec.box ? spec.boxRgba : null, angle: spec.angle, hjust: spec.hjust ?? null, vjust: spec.vjust ?? null };
 
   if (POLAR.includes(scene.name)) {
     const step = f.step("phi");
@@ -406,13 +406,25 @@ export function cladeLabelGeometry(scene, tree, lay, spec) {
       const deg = (-mid * 180) / Math.PI;
       text.angle = Math.cos(mid) < 0 ? deg + 180 : deg;
     }
-    return { seg, text: { ...text, x: rhoText * Math.cos(mid), y: rhoText * Math.sin(mid) } };
+    return { seg, text: { ...text, x: rhoText * Math.cos(mid), y: rhoText * Math.sin(mid), out: [Math.cos(mid), Math.sin(mid)] } };
   }
   if (spec.angle === "auto") text.angle = 0;
   const y0 = lo - spec.extend;
   const y1 = hi + spec.extend;
-  if (scene.swap) return { seg: new Float32Array([y0, bar, y1, bar]), text: { ...text, x: (y0 + y1) / 2, y: bar + spec.labelOffset } };
-  return { seg: new Float32Array([bar, y0, bar, y1]), text: { ...text, x: bar + spec.labelOffset, y: (y0 + y1) / 2 } };
+  if (scene.swap) return { seg: new Float32Array([y0, bar, y1, bar]), text: { ...text, x: (y0 + y1) / 2, y: bar + spec.labelOffset, out: [0, 1] } };
+  return { seg: new Float32Array([bar, y0, bar, y1]), text: { ...text, x: bar + spec.labelOffset, y: (y0 + y1) / 2, out: [1, 0] } };
+}
+
+// Justification of a clade label on screen. A set hjust/vjust is used as it is; otherwise the text box lies on the outer
+// side of the bar (`out`, a screen direction pointing away from the tips), `gap` pixels from it, at any text angle
+// (as clade_label_just() in R).
+export function cladeLabelJust(a, out, w, h, gap) {
+  const t = (-a.angle * Math.PI) / 180;
+  const n = Math.hypot(out[0], out[1]) || 1;
+  const along = (out[0] * Math.cos(t) + out[1] * Math.sin(t)) / n;
+  const down = (-out[0] * Math.sin(t) + out[1] * Math.cos(t)) / n;
+  const side = (dot, extent) => (dot > 0.3 ? -gap / Math.max(extent, 1e-6) : dot < -0.3 ? 1 + gap / Math.max(extent, 1e-6) : 0.5);
+  return { hjust: a.hjust ?? side(along, w), vjust: a.vjust ?? side(-down, h) };
 }
 
 export const LINEWIDTH_PX = (72.27 / 25.4) * (96 / 72);

@@ -16,6 +16,7 @@ const errors = [];
 page.on("pageerror", (e) => errors.push(String(e)));
 page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
 await page.goto(pathToFileURL(join(root, "index.html")).href);
+page.on("dialog", d => /example|示例/.test(d.message()) ? d.accept() : d.dismiss());
 await page.waitForFunction(() => window.taijitree?.tree);
 
 await page.click("#gh-demo");

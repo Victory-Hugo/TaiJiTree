@@ -5,7 +5,7 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { parseNewick, rerootTree, extractSubtree, labelOf, reorderTree } from "../src/model.js";
+import { parseNewick, rerootTree, extractSubtree, removeClades, labelOf, idOf } from "../src/model.js";
 import { generate } from "../tools/trees.mjs";
 
 const repo = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -37,7 +37,38 @@ function operations(tree) {
   return out;
 }
 
-test("重新定根与提取子树的编号、枝长和标签与 R 一致", () => {
+// Chained edits, each naming its node by the number of the loaded tree: remove a clade, then re-root on a branch, then
+// remove or prune by a number the earlier edits did not touch.
+function chains(tree) {
+  const out = [];
+  const inner = [];
+  for (let v = tree.n; v < tree.N; v++) if (v !== tree.root && tree.parent[v] !== tree.root && tree.tipCount[v] <= Math.max(2, tree.n / 4)) inner.push(v);
+  for (const a of inner) {
+    const b = inner.find((u) => u !== a && !(tree.tipLo[u] < tree.tipLo[a] + tree.tipCount[a] && tree.tipLo[a] < tree.tipLo[u] + tree.tipCount[u]));
+    if (b == null) continue;
+    const tip = Array.from({ length: tree.n }, (_, i) => i).find((t) => !(t >= tree.tipLo[a] && t < tree.tipLo[a] + tree.tipCount[a]) && !(t >= tree.tipLo[b] && t < tree.tipLo[b] + tree.tipCount[b]));
+    out.push([{ kind: "remove", id: idOf(tree, a) }, { kind: "reroot", id: idOf(tree, tip), branch: true, position: 0.4 }, { kind: "remove", id: idOf(tree, b) }]);
+    out.push([{ kind: "reroot", id: idOf(tree, tip), branch: true, position: 0.5 }, { kind: "remove", id: idOf(tree, a) }, { kind: "prune", id: idOf(tree, b) }]);
+    if (out.length >= 6) break;
+  }
+  return out;
+}
+
+function runChain(tree, steps) {
+  let t = tree;
+  let loaded = tree.branch;
+  for (const s of steps) {
+    let v = -1;
+    for (let u = 0; u < t.N; u++) if (idOf(t, u) === s.id) v = u;
+    assert.ok(v >= 0, `node ${s.id} is in the tree`);
+    const res = s.kind === "remove" ? removeClades(t, loaded, [v]) : s.kind === "prune" ? extractSubtree(t, loaded, v) : rerootTree(t, loaded, v, s);
+    t = res.tree;
+    loaded = res.loaded;
+  }
+  return { tree: t, loaded };
+}
+
+test("重新定根、提取子树与删除簇后的稳定编号、枝长和标签与 R 一致", () => {
   const dir = mkdtempSync(join(tmpdir(), "tt-edit-"));
   const jobs = [];
   const expected = {};
@@ -47,16 +78,22 @@ test("重新定根与提取子树的编号、枝长和标签与 R 一致", () =>
     for (const op of operations(tree)) {
       const res = rerootTree(tree, tree.branch, op.v, op);
       const key = `${name}|${op.v}|${op.branch}|${op.position}`;
-      jobs.push({ key, name, text, node: op.v + 1, branch: op.branch, position: op.position, kind: "reroot" });
+      jobs.push({ key, name, text, steps: [{ kind: "reroot", id: op.v + 1, branch: op.branch, position: op.position }] });
       expected[key] = canonical(res.tree, res.loaded);
       void hasLength;
     }
     for (let v = tree.n + 1; v < tree.N; v++) {
       const res = extractSubtree(tree, tree.branch, v);
       const key = `${name}|${v}|prune`;
-      jobs.push({ key, name, text, node: v + 1, kind: "prune" });
+      jobs.push({ key, name, text, steps: [{ kind: "prune", id: v + 1 }] });
       expected[key] = canonical(res.tree, res.loaded);
     }
+    chains(tree).forEach((steps, i) => {
+      const res = runChain(tree, steps);
+      const key = `${name}|chain${i}`;
+      jobs.push({ key, name, text, steps });
+      expected[key] = canonical(res.tree, res.loaded);
+    });
   }
   writeFileSync(join(dir, "jobs.json"), JSON.stringify(jobs));
   writeFileSync(
@@ -67,15 +104,21 @@ out <- list()
 for (j in jobs) {
   tr <- ape::read.tree(text = j$text)
   p <- taijitree(tr, verbose = FALSE)
-  p <- if (j$kind == "reroot") adjust_reroot(p, node = j$node, branch = j$branch, position = j$position) else adjust_prune(p, node = j$node)
+  for (s in j$steps) {
+    p <- switch(s$kind,
+      reroot = adjust_reroot(p, node = s$id, branch = s$branch, position = s$position),
+      prune = adjust_prune(p, node = s$id),
+      remove = remove_clade(p, node = s$id))
+  }
   t <- p$tree
+  ids <- node_ids_of(p)
   n <- length(t$tip.label)
   total <- n + t$Nnode
   parent <- integer(total); parent[t$edge[, 2]] <- t$edge[, 1]
   len <- rep(NA_real_, total)
   if (!is.null(t$edge.length)) len[t$edge[, 2]] <- t$edge.length
   lab <- c(t$tip.label, if (is.null(t$node.label)) rep("", t$Nnode) else t$node.label)
-  rows <- lapply(seq_len(total), function(i) list(i, parent[i], if (parent[i] == 0) NULL else if (is.na(len[i])) 1 else round(len[i], 6), lab[i]))
+  rows <- lapply(order(ids), function(i) list(ids[i], if (parent[i] == 0) 0L else ids[parent[i]], if (parent[i] == 0) NULL else if (is.na(len[i])) 1 else round(len[i], 6), lab[i]))
   out[[j$key]] <- rows
 }
 writeLines(jsonlite::toJSON(out, auto_unbox = TRUE, null = "null", digits = NA), "${join(dir, "out.json")}")
@@ -91,4 +134,5 @@ writeLines(jsonlite::toJSON(out, auto_unbox = TRUE, null = "null", digits = NA),
     checked++;
   }
   assert.ok(checked > 100);
+  assert.ok(jobs.filter((j) => j.steps.length > 1).length >= 12);
 });

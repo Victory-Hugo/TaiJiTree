@@ -1,0 +1,38 @@
+name: Package and Studio tests
+on: [pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: r-lib/actions/setup-pandoc@v2
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          extra-packages: any::devtools
+          dependencies: '"all"'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: webgl/package-lock.json
+      - name: Build Studio and widget
+        working-directory: webgl
+        run: |
+          timeout 600 npm ci
+          timeout 600 npm run build
+          git diff --exit-code -- ../inst/htmlwidgets
+      - name: JavaScript tests
+        working-directory: webgl
+        run: timeout 600 npm test
+      - name: R tests
+        run: timeout 600 Rscript -e 'devtools::test(stop_on_failure = TRUE)'
+      - name: Browser tests
+        working-directory: webgl
+        run: |
+          timeout 600 npx playwright-core install --with-deps chromium firefox
+          node tools/run-e2e.mjs --jobs 1 public default-page project-browsers collapse-browsers

@@ -9,7 +9,7 @@ remove_clade(x, node = NULL, tips = NULL, keep_collapse = TRUE)
 \arguments{
 \item{x}{A \code{taijitree} object without a tree layer.}
 
-\item{node}{Internal node numbers excluding the root.}
+\item{node}{Internal node numbers of the input tree, excluding the root.}
 
 \item{tips}{At least two tip labels identifying an MRCA, or a list of such
 vectors.}

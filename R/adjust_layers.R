@@ -263,7 +263,9 @@ adjust_branch_line <- function(x, type = c("solid", "dash", "dot", "dotdash",
   }
   linetype <- standardize_branch_linetype(type)
   for (idx in x$branch_layers) {
-    x$plot$layers[[idx]]$aes_params$linetype <- linetype
+    aes_params <- x$plot$layers[[idx]]$aes_params
+    aes_params$linetype <- linetype
+    x <- set_layer_fields(x, idx, aes_params = aes_params)
   }
   x$branch_linetype <- linetype
   x
@@ -308,6 +310,28 @@ adjust_size <- function(x, width = NULL, height = NULL, unit = NULL) {
   x
 }
 
+# ggplot layers and the scale list are ggproto environments shared by every copy of a plot; edits go to a fresh child (layers)
+# or a cloned list (scales) so the plot the copy came from keeps its own state.
+# ggproto() reads its parent lazily: a parent given as `scales[[i]]` or a loop variable would resolve to whatever that expression
+# holds when first used, so children are always made from a forced value.
+ggproto_child <- function(parent, ...) {
+  force(parent)
+  ggplot2::ggproto(NULL, parent, ...)
+}
+
+set_layer_fields <- function(x, i, ...) {
+  layer <- ggproto_child(x$plot$layers[[i]])
+  fields <- list(...)
+  for (name in names(fields)) layer[[name]] <- fields[[name]]
+  x$plot$layers[[i]] <- layer
+  x
+}
+
+own_scales <- function(x) {
+  x$plot$scales <- x$plot$scales$clone()
+  x
+}
+
 #' Set a legend title
 #'
 #' Change legend title text and its appearance.
@@ -334,20 +358,40 @@ adjust_legend_title <- function(x, title = ggplot2::waiver(),
   check_taijitree(x)
 
   if (!is.null(field)) {
+    x <- own_scales(x)
     scales <- x$plot$scales$scales
     hit <- vapply(scales, function(s) identical(s$name, field), logical(1))
     if (!any(hit)) {
       stop("No legend is titled `", field, "`.", call. = FALSE)
     }
     for (i in which(hit)) {
-      x$plot$scales$scales[[i]] <- ggplot2::ggproto(NULL, scales[[i]],
+      x$plot$scales$scales[[i]] <- ggproto_child(scales[[i]],
                                                     name = title)
     }
     if (is.character(title) && length(title) == 1L) x$legend_titles[[field]] <- title
     mapped <- character()
   } else {
     mapped <- taijitree_mapped_aesthetics(x$plot)
-    if (!inherits(title, "waiver")) x$legend_title_unscoped <- TRUE
+    if (!inherits(title, "waiver")) {
+      # Without `field` every legend takes the title: a name set on its scale (as add_*() set them) would win over
+      # labs(), so the scales are renamed too. Studio gets the titles by the legends' former names.
+      x <- own_scales(x)
+      unkeyed <- FALSE
+      renamed <- 0L
+      for (i in seq_along(x$plot$scales$scales)) {
+        s <- x$plot$scales$scales[[i]]
+        if (inherits(s, c("ScaleContinuousPosition", "ScaleDiscretePosition"))) next
+        old <- s$name
+        x$plot$scales$scales[[i]] <- ggproto_child(s, name = title)
+        renamed <- renamed + 1L
+        if (is.character(title) && length(title) == 1L && is.character(old) && length(old) == 1L) {
+          x$legend_titles[[old]] <- title
+        } else {
+          unkeyed <- TRUE
+        }
+      }
+      if (unkeyed || renamed == 0L) x$legend_title_unscoped <- TRUE
+    }
   }
   legend_aes <- c("colour", "color", "fill", "size", "shape", "linetype",
                   "alpha")
@@ -423,7 +467,7 @@ adjust_legend_position <- function(x, position = "right", hjust = 0,
 guide_with_order <- function(scale, order) {
   guide <- scale$guide
   if (inherits(guide, "Guide")) {
-    return(ggplot2::ggproto(NULL, guide, params = utils::modifyList(guide$params, list(order = order))))
+    return(ggproto_child(guide, params = utils::modifyList(guide$params, list(order = order))))
   }
   aes <- scale$aesthetics[1]
   if (identical(guide, "colourbar") || identical(guide, "colorbar")) {
@@ -461,6 +505,7 @@ adjust_legend_guide <- function(x, field, show = TRUE, order = NULL) {
        order < 1 || order != round(order))) {
     stop("`order` must be a positive whole number.", call. = FALSE)
   }
+  x <- own_scales(x)
   scales <- x$plot$scales$scales
   hit <- which(vapply(scales, function(s) identical(as.character(s$name)[1], field), logical(1)))
   if (length(hit) == 0L) {
@@ -475,7 +520,7 @@ adjust_legend_guide <- function(x, field, show = TRUE, order = NULL) {
     } else {
       guide_with_order(s, order)
     }
-    x$plot$scales$scales[[i]] <- ggplot2::ggproto(NULL, s, guide = guide)
+    x$plot$scales$scales[[i]] <- ggproto_child(s, guide = guide)
   }
   x$legend_hidden <- if (show) setdiff(x$legend_hidden, field) else union(x$legend_hidden, field)
   # Shown by name (not just reordered): TaiJiTree Studio then keeps it on even when it has many categories.
@@ -595,11 +640,16 @@ adjust_tree_theme <- function(x, preset = c("void", "tree2", "dendrogram"),
     )
   )
 
-  font <- ggplot2::theme(
-    text = ggplot2::element_text(size = fontsize),
-    axis.text = ggplot2::element_text(size = fontsize),
-    axis.title = ggplot2::element_text(size = fontsize)
-  )
+  # Axis text exists only in the axis presets; setting it under "void" would bring back the titles theme_void() hides.
+  font <- if (preset == "void") {
+    ggplot2::theme(text = ggplot2::element_text(size = fontsize))
+  } else {
+    ggplot2::theme(
+      text = ggplot2::element_text(size = fontsize),
+      axis.text = ggplot2::element_text(size = fontsize),
+      axis.title = ggplot2::element_text(size = fontsize)
+    )
+  }
 
   x$theme_params <- list(preset = preset, bgcolor = bgcolor, fgcolor = fgcolor,
                          fontsize = fontsize, elements = names(list(...)))
@@ -610,6 +660,9 @@ adjust_tree_theme <- function(x, preset = c("void", "tree2", "dendrogram"),
     font +
     reapply_panel_size(x) +
     ggplot2::theme(...)
+  # The layers map the internal column `x`, whose name ggplot2 would print as the axis title; an axis keeps only a title
+  # the user set with labs().
+  if (preset != "void" && is.null(x$plot$labels$x)) x$plot <- x$plot + ggplot2::labs(x = NULL)
   if (!is.null(x$font$family)) {
     x$plot <- x$plot + ggplot2::theme(text = ggplot2::element_text(family = family_name(x$font$family)))
   }

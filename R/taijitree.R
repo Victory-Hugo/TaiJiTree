@@ -1,4 +1,5 @@
-# phylo is returned unchanged; treedata is passed on unchanged to keep node annotations; other types are converted via treeio::as.phylo() with a warning.
+# phylo is returned unchanged; treedata is passed on unchanged to keep node annotations; a table with `parent` and
+# `node` columns becomes a treedata; other types are converted via treeio::as.phylo() with a warning.
 normalize_input_tree <- function(tree) {
   if (inherits(tree, "phylo")) {
     return(tree)
@@ -11,6 +12,9 @@ normalize_input_tree <- function(tree) {
   }
   if (inherits(tree, "treedata")) {
     return(tree)
+  }
+  if (is.data.frame(tree) && all(c("parent", "node") %in% names(tree))) {
+    return(tree_table_to_treedata(tree))
   }
   phylo <- tryCatch(
     treeio::as.phylo(tree),
@@ -35,6 +39,49 @@ normalize_input_tree <- function(tree) {
   phylo
 }
 
+# A table in the tidytree layout (one row per node, the root is its own parent), such as `as_tibble()` of a tree or
+# that table read back from a file. Checked here because tidytree accepts some malformed tables without an error.
+tree_table_to_treedata <- function(tree) {
+  dat <- as.data.frame(tree, stringsAsFactors = FALSE)
+  bad <- function(msg) {
+    stop("`tree` looks like a tree table (`parent` and `node` columns) but ",
+         msg, ".", call. = FALSE)
+  }
+  as_id <- function(v, col) {
+    if (is.factor(v)) v <- as.character(v)
+    num <- suppressWarnings(as.numeric(v))
+    if (anyNA(num) || any(num != round(num))) {
+      bad(paste0("`", col, "` must contain whole numbers without missing values"))
+    }
+    as.integer(num)
+  }
+  dat$parent <- as_id(dat$parent, "parent")
+  dat$node <- as_id(dat$node, "node")
+  n <- nrow(dat)
+  if (n < 2L) bad("it needs at least two rows")
+  if (anyDuplicated(dat$node)) bad("`node` has duplicated values")
+  if (!setequal(dat$node, seq_len(n))) bad("`node` must number the rows 1 to the row count")
+  root <- dat$node[dat$parent == dat$node]
+  if (length(root) != 1L) bad("it needs exactly one root row, whose `parent` equals its `node`")
+  if (!all(dat$parent %in% dat$node)) bad("some `parent` values are not in `node`")
+  is_tip <- !dat$node %in% dat$parent[dat$parent != dat$node]
+  n_tip <- sum(is_tip)
+  if (!all(dat$node[is_tip] %in% seq_len(n_tip)) || root != n_tip + 1L) {
+    bad("tips must be numbered 1 to the tip count and the root right after them")
+  }
+  if ("branch.length" %in% names(dat)) {
+    bl <- suppressWarnings(as.numeric(dat$branch.length))
+    if (any(is.na(bl) & !is.na(dat$branch.length))) bad("`branch.length` must be numeric")
+    dat$branch.length <- bl
+  }
+  dat$label <- if ("label" %in% names(dat)) as.character(dat$label) else NA_character_
+  class(dat) <- c("tbl_tree", "tbl_df", "tbl", "data.frame")
+  td <- tryCatch(treeio::as.treedata(dat), error = function(e) bad(conditionMessage(e)))
+  phy <- treeio::as.phylo(td)
+  if (length(phy$tip.label) + phy$Nnode != n) bad("its rows do not form a single tree")
+  td
+}
+
 describe_branch_length <- function(branch.length) {
   if (is.character(branch.length)) {
     bl <- branch.length[1]
@@ -52,8 +99,10 @@ describe_branch_length <- function(branch.length) {
 #'
 #' Prepare a phylogenetic tree for plotting and annotation.
 #'
-#' @param tree A `phylo` or `treedata` object. Conversion of other S4 trees
-#'   drops node annotations.
+#' @param tree A `phylo` or `treedata` object, or a tree table with one row per
+#'   node and columns `parent` and `node` (optionally `branch.length`, `label`
+#'   and annotation columns), such as `as_tibble()` of a tree or that table read
+#'   back from a file. Conversion of other S4 trees drops node annotations.
 #' @param branch.length Use `"branch.length"` for original lengths, `"none"`
 #'   for a cladogram, or a nonnegative number for uniform lengths. For
 #'   `treedata`, a numeric annotation column name is also accepted.
@@ -63,7 +112,14 @@ describe_branch_length <- function(branch.length) {
 #' @param branch_length Deprecated alias for `branch.length`.
 #' @param verbose Whether to print a tree summary.
 #'
-#' @return A `taijitree` object.
+#' @return A `taijitree` object. Before a layout is added, printing it shows an
+#'   overview of the nodes; [node_info()] returns the full node table.
+#'
+#' @details Node numbers are those of the input tree and do not change when the
+#'   tree is edited: after [adjust_reroot()], [remove_tip()], [remove_clade()] or
+#'   [adjust_prune()], every `node` argument and the `node` column of the node
+#'   table still refer to the input tree. A node an edit adds (the root placed on
+#'   a branch) gets the next unused number.
 #'
 #' @examples
 #' taiji_example_codeml_tree |> taijitree() |> add_tree(color = dN)
@@ -106,6 +162,8 @@ taijitree <- function(tree, branch.length = c("branch.length", "none"),
     layout_params = list(open_angle = 15, daylight_max_iter = 5,
                          daylight_tolerance = 0.05),
     node_data = node_data,
+    node_ids = seq_len(nrow(layout$nodes)),
+    node_id_max = nrow(layout$nodes),
     has_tree = FALSE,
     branch_layers = integer(0),
     color_scale_count = 0L,
@@ -251,7 +309,7 @@ summary.taijitree <- function(object, ...) {
     border("\u2514", "\u2534", "\u2518"))
 }
 
-.taijitree_summary_lines <- function(x) {
+.taijitree_summary_lines <- function(x, card) {
   use_color <- .taijitree_use_color()
   ld <- x$layout_data
   n_tip <- sum(ld$isTip, na.rm = TRUE)
@@ -292,10 +350,24 @@ summary.taijitree <- function(object, ...) {
              paste0(" annotation columns (", length(annot_cols), "): "))
   }
 
-  c(title, meta1, meta2, box, showing, annot_lines)
+  c(title, meta1, meta2, box, showing, annot_lines,
+    .taijitree_view_line(nrow(ld), card, use_color))
+}
+
+# Clickable in consoles that run `x-r-run:` links (RStudio, Positron); elsewhere the call is printed for copying.
+.taijitree_view_line <- function(n, card, use_color) {
+  label <- paste0("Show all ", n, " nodes as taiji_nodes")
+  call <- paste0('node_info(name = "taiji_nodes", card = ', card, ")")
+  if (isTRUE(cli::ansi_hyperlink_types()$run)) {
+    target <- paste0("taijitree::", call)
+    link <- cli::format_inline("{.run [{label}]({target})}")
+    return(paste0(" \u25b6 ", .tj_paint(link, "1;36", use_color)))
+  }
+  paste0(" \u25b6 ", label, ": ", .tj_paint(call, "36", use_color))
 }
 
 .print_taijitree_summary <- function(x) {
-  message(paste(.taijitree_summary_lines(x), collapse = "\n"))
+  card <- .register_card(x)
+  message(paste(.taijitree_summary_lines(x, card), collapse = "\n"))
   invisible(x)
 }

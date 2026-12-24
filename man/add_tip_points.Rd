@@ -11,7 +11,8 @@ add_tip_points(
   shape = "dot",
   palette = NULL,
   na_color = NULL,
-  ...
+  ...,
+  data = NULL
 )
 }
 \arguments{
@@ -29,6 +30,9 @@ category.}
 \item{na_color}{Color for missing values.}
 
 \item{...}{Additional point styling arguments.}
+
+\item{data}{A row selector such as \code{\link[=filter_rows]{filter_rows()}} choosing which of the
+layer's rows to draw, or \code{NULL} for all of them.}
 }
 \value{
 A \code{taijitree} object.

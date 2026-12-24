@@ -21,7 +21,8 @@ add_node_labels(
   border_linewidth = 0.25,
   alpha = 1,
   bold = NULL,
-  italic = NULL
+  italic = NULL,
+  data = NULL
 )
 }
 \arguments{
@@ -59,6 +60,9 @@ category.}
 \item{bold}{Whether to use bold text.}
 
 \item{italic}{Whether to use italic text.}
+
+\item{data}{A row selector such as \code{\link[=filter_rows]{filter_rows()}} choosing which of the
+layer's rows to draw, or \code{NULL} for all of them.}
 }
 \value{
 A \code{taijitree} object.

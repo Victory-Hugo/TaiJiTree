@@ -238,7 +238,7 @@ assert.equal(painted["f,g,h"], "#0000FF", "clearing the inner clade restores the
 text = await compareWithR("clade colours");
 assert.match(text, /adjust_clade_color\(tips = c\("a", "b"\), color = "#FF0000"\)/);
 // the same per-node colours in R
-const rClade = runR(text, `eff <- clade_color_values(g)
+const rClade = runR(text, `eff <- clade_color_values(g)[node_ids_of(g)]
 for (nd in seq_len(n + tr$Nnode)) {
   m <- descendant_nodes(tr, nd, TRUE, kids)
   cat("EFF", paste(sort(tr$tip.label[m[m <= n]]), collapse = ","), if (is.na(eff[nd])) "-" else eff[nd], "\\n")

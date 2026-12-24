@@ -17,3 +17,16 @@ test("坐标轴刻度与标签与 ggplot2 一致（60 个随机范围）", () =>
     assert.deepEqual(got.labels, first(c.labels), `标签（${lo}..${hi}）`);
   }
 });
+
+test("坐标轴标签按可用长度减少刻度，取值与 R 的 extra_breaks() 一致", async () => {
+  const { fitTicks } = await import("../src/ticks.js");
+  const need = 2.057299;
+  assert.deepEqual(fitTicks(0, 99, Infinity, need).breaks, [0, 25, 50, 75]);
+  assert.deepEqual(fitTicks(0, 99, 8.4, need).breaks, [0, 25, 50, 75]);
+  assert.deepEqual(fitTicks(0, 99, 4, need).breaks, [0, 75]);
+  assert.deepEqual(fitTicks(0, 99, 2, need).breaks, [0]);
+  for (const room of [Infinity, 8.4, 6, 4, 2]) {
+    const { breaks } = fitTicks(0, 99, room, need);
+    for (let i = 1; i < breaks.length; i++) assert.ok(((breaks[i] - breaks[i - 1]) / 99) * room >= need);
+  }
+});

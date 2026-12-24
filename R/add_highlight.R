@@ -34,19 +34,17 @@ highlight_sector_layouts <- function() {
   c("circular", "fan", "radial", "inward_circular")
 }
 
-highlight_descendant_nodes <- function(tree, node) {
-  n_tip <- length(tree$tip.label)
-  n_total <- n_tip + tree$Nnode
+# Stable numbers of `node` and its descendants.
+highlight_descendant_nodes <- function(x, node) {
   if (!is.numeric(node) || length(node) != 1 || is.na(node) ||
-      node < 1 || node > n_total || node != as.integer(node)) {
+      node != as.integer(node)) {
     stop("`node` must be a valid node number in the tree.", call. = FALSE)
   }
-
-  descendant_nodes(tree, node, self_include = TRUE)
+  node_id(x, descendant_nodes(x$tree, node_index(x, node), self_include = TRUE))
 }
 
 resolve_highlight_node <- function(x, node) {
-  highlight_descendant_nodes(x$tree, node)
+  highlight_descendant_nodes(x, node)
   collapsed <- x$collapse_state$nodes
   if (length(collapsed) > 0 && node %in% collapsed) {
     return(list(node = as.integer(node), collapsed = TRUE))
@@ -96,9 +94,10 @@ check_visible_clade <- function(clade, node) {
   invisible(TRUE)
 }
 
-highlight_balance_children <- function(tree, node) {
-  highlight_descendant_nodes(tree, node)
-  children <- tree$edge[tree$edge[, 1] == as.integer(node), 2]
+highlight_balance_children <- function(x, node) {
+  highlight_descendant_nodes(x, node)
+  tree <- x$tree
+  children <- node_id(x, tree$edge[tree$edge[, 1] == node_index(x, node), 2])
   if (length(children) < 2) {
     stop("`node` must be an internal node; balance cannot be a tip.",
          call. = FALSE)
@@ -135,7 +134,7 @@ highlight_project_radius <- function(r, layout, r_max) {
 highlight_sector_data <- function(x, node, fill_color, border_color, alpha,
                                   linewidth, linetype, extend, extendto, expand = 0) {
   nodes <- x$layout_data
-  ids <- highlight_descendant_nodes(x$tree, node)
+  ids <- highlight_descendant_nodes(x, node)
   clade <- nodes[nodes$node %in% ids, ]
   root <- nodes[match(node, nodes$node), ]
   check_visible_clade(clade, node)
@@ -194,7 +193,7 @@ highlight_sector_data <- function(x, node, fill_color, border_color, alpha,
 highlight_rect_data <- function(x, node, fill_color, border_color, alpha,
                                 linewidth, linetype, extend, extendto, expand = 0) {
   nodes <- x$layout_data
-  ids <- highlight_descendant_nodes(x$tree, node)
+  ids <- highlight_descendant_nodes(x, node)
   clade <- nodes[nodes$node %in% ids, ]
   root <- nodes[match(node, nodes$node), ]
   check_visible_clade(clade, node)
@@ -257,8 +256,8 @@ highlight_balance_rect_data <- function(x, node, fill_color, border_color,
                                         alpha, linewidth, linetype, extend,
                                         extendto, expand = 0) {
   nodes <- x$layout_data
-  children <- highlight_balance_children(x$tree, node)
-  ids_all <- highlight_descendant_nodes(x$tree, node)
+  children <- highlight_balance_children(x, node)
+  ids_all <- highlight_descendant_nodes(x, node)
   all_clade <- nodes[nodes$node %in% ids_all, ]
   root <- nodes[match(node, nodes$node), ]
   check_visible_clade(all_clade, node)
@@ -291,7 +290,7 @@ highlight_balance_rect_data <- function(x, node, fill_color, border_color,
   }
 
   out <- lapply(children, function(child) {
-    ids <- highlight_descendant_nodes(x$tree, child)
+    ids <- highlight_descendant_nodes(x, child)
     child_clade <- nodes[nodes$node %in% ids, ]
     check_visible_clade(child_clade, child)
     ymax <- max(child_clade$y, na.rm = TRUE) + pad_y
@@ -318,8 +317,8 @@ highlight_balance_sector_data <- function(x, node, fill_color, border_color,
                                           alpha, linewidth, linetype, extend,
                                           extendto, expand = 0) {
   nodes <- x$layout_data
-  children <- highlight_balance_children(x$tree, node)
-  ids_all <- highlight_descendant_nodes(x$tree, node)
+  children <- highlight_balance_children(x, node)
+  ids_all <- highlight_descendant_nodes(x, node)
   all_clade <- nodes[nodes$node %in% ids_all, ]
   root <- nodes[match(node, nodes$node), ]
   check_visible_clade(all_clade, node)
@@ -347,7 +346,7 @@ highlight_balance_sector_data <- function(x, node, fill_color, border_color,
   theta_pad <- highlight_theta_padding(nodes)
 
   out <- lapply(children, function(child) {
-    ids <- highlight_descendant_nodes(x$tree, child)
+    ids <- highlight_descendant_nodes(x, child)
     child_clade <- nodes[nodes$node %in% ids, ]
     check_visible_clade(child_clade, child)
     child_tips <- child_clade[child_clade$isTip & !is.na(child_clade$theta), ]
@@ -388,7 +387,7 @@ highlight_balance_sector_data <- function(x, node, fill_color, border_color,
 highlight_balance_encircle_data <- function(x, node, fill_color, border_color,
                                             alpha, linewidth, linetype,
                                             expand) {
-  children <- highlight_balance_children(x$tree, node)
+  children <- highlight_balance_children(x, node)
   out <- lapply(children, function(child) {
     highlight_encircle_data(
       x = x,
@@ -431,7 +430,7 @@ highlight_hull_hits <- function(ring, px, py) {
 highlight_encircle_data <- function(x, node, fill_color, border_color, alpha,
                                     linewidth, linetype, expand) {
   nodes <- x$layout_data
-  ids <- highlight_descendant_nodes(x$tree, node)
+  ids <- highlight_descendant_nodes(x, node)
   clade <- nodes[nodes$node %in% ids, ]
   check_visible_clade(clade, node)
 
@@ -440,7 +439,7 @@ highlight_encircle_data <- function(x, node, fill_color, border_color, alpha,
   pad <- max(x_span, y_span) * min(0.03, 0.02 / sqrt(max(1, sum(nodes$isTip))))
   if (!is.finite(pad) || pad <= 0) pad <- 0.1
   edge <- x$tree$edge
-  parent <- edge[match(nodes$node, edge[, 2]), 1]
+  parent <- node_id(x, edge[match(node_index_of(x, nodes$node), edge[, 2]), 1])
   skip <- node
   while (!is.na(p <- parent[match(utils::tail(skip, 1), nodes$node)])) skip <- c(skip, p)
   others <- nodes[!(nodes$node %in% c(ids, skip)), ]
@@ -590,6 +589,111 @@ geom_highlight_rect <- function(data, gradient = FALSE,
   )
 }
 
+# The ggplot layer of one highlighted clade on the current layout; `p` is the registered highlight record.
+highlight_node_layer <- function(x, p) {
+  dots <- p$dots %||% list()
+  resolved <- resolve_highlight_node(x, p$node)
+  nd <- resolved$node
+  layer_shape <- p$shape
+  if (layer_shape == "auto") {
+    layer_shape <- if (x$layout %in% c("equal_angle", "ape", "daylight")) {
+      "encircle"
+    } else {
+      "rect"
+    }
+  }
+  polygon <- function(dat) {
+    do.call(ggplot2::geom_polygon, c(list(
+      data = dat,
+      mapping = ggplot2::aes(x = .data$x, y = .data$y, group = .data$group),
+      fill = p$fill, colour = p$border, alpha = p$alpha,
+      linewidth = p$linewidth, linetype = p$linetype,
+      inherit.aes = FALSE, show.legend = FALSE
+    ), dots))
+  }
+
+  if (isTRUE(resolved$collapsed)) {
+    if (isTRUE(p$gradient)) {
+      warning("`gradient = TRUE` is ignored for collapsed-clade highlights.",
+              call. = FALSE)
+    }
+    return(polygon(highlight_collapsed_data(
+      x = x, node = nd, fill_color = p$fill, border_color = p$border,
+      alpha = p$alpha, linewidth = p$linewidth, linetype = p$linetype
+    )))
+  }
+  if (layer_shape == "encircle") {
+    if (isTRUE(p$gradient)) {
+      warning("`gradient = TRUE` is ignored for `shape = \"encircle\"`.",
+              call. = FALSE)
+    }
+    return(polygon(highlight_encircle_data(
+      x = x, node = nd, fill_color = p$fill, border_color = p$border,
+      alpha = p$alpha, linewidth = p$linewidth, linetype = p$linetype,
+      expand = p$expand
+    )))
+  }
+  if (x$layout %in% highlight_sector_layouts()) {
+    if (layer_shape == "roundrect") {
+      warning("`shape = \"roundrect\"` falls back to a sector highlight ",
+              "for circular/fan/radial/inward-circular layouts.",
+              call. = FALSE)
+    }
+    if (isTRUE(p$gradient)) {
+      warning("`gradient = TRUE` is ignored for sector highlights.",
+              call. = FALSE)
+    }
+    return(polygon(highlight_sector_data(
+      x = x, node = nd, fill_color = p$fill, border_color = p$border,
+      alpha = p$alpha, linewidth = p$linewidth, linetype = p$linetype,
+      extend = p$extend, extendto = p$extendto, expand = p$expand
+    )))
+  }
+  dat <- highlight_rect_data(
+    x = x, node = nd, fill_color = p$fill, border_color = p$border,
+    alpha = p$alpha, linewidth = p$linewidth, linetype = p$linetype,
+    extend = p$extend, extendto = p$extendto, expand = p$expand
+  )
+  do.call(geom_highlight_rect, c(list(
+    data = dat,
+    gradient = p$gradient,
+    gradient_direction = p$gradient_direction,
+    gradient_length = as.integer(p$gradient_length),
+    roundrect = layer_shape == "roundrect",
+    fill_value = p$fill, border_value = p$border, alpha = p$alpha,
+    linewidth = p$linewidth, linetype = p$linetype
+  ), dots))
+}
+
+# The ggplot layer of one balance highlight on the current layout.
+balance_highlight_layer <- function(x, p) {
+  dots <- p$dots %||% list()
+  args <- list(x = x, node = p$node, fill_color = p$fill, border_color = p$border,
+               alpha = p$alpha, linewidth = p$linewidth, linetype = p$linetype)
+  if (x$layout %in% c("equal_angle", "ape", "daylight") ||
+      x$layout %in% highlight_sector_layouts()) {
+    dat <- if (x$layout %in% highlight_sector_layouts()) {
+      do.call(highlight_balance_sector_data,
+              c(args, list(extend = p$extend, extendto = p$extendto, expand = p$expand)))
+    } else {
+      do.call(highlight_balance_encircle_data, c(args, list(expand = p$expand)))
+    }
+    return(do.call(ggplot2::geom_polygon, c(list(
+      data = dat,
+      mapping = ggplot2::aes(x = .data$x, y = .data$y, group = .data$group),
+      fill = p$fill, colour = p$border, alpha = p$alpha,
+      linewidth = p$linewidth, linetype = p$linetype,
+      inherit.aes = FALSE, show.legend = FALSE
+    ), dots)))
+  }
+  dat <- do.call(highlight_balance_rect_data,
+                 c(args, list(extend = p$extend, extendto = p$extendto, expand = p$expand)))
+  do.call(geom_highlight_rect, c(list(
+    data = dat, fill_value = p$fill, border_value = p$border, alpha = p$alpha,
+    linewidth = p$linewidth, linetype = p$linetype
+  ), dots))
+}
+
 #' Highlight selected clades
 #'
 #' Shade the area occupied by each selected clade.
@@ -676,150 +780,17 @@ add_highlight <- function(x, node,
       border = border_color, alpha = alpha, extend = extend,
       extendto = extendto, expand = expand, to_bottom = isTRUE(to_bottom)
     )))
-    x <- register_layer(x, "highlight", list(
+    p <- list(
       node = nd, shape = shape, fill = fill_color, border = border_color,
       alpha = alpha, linewidth = linewidth, linetype = linetype, extend = extend,
       extendto = extendto, expand = expand, gradient = isTRUE(gradient),
-      gradient_direction = gradient_direction, gradient_length = gradient_length
-    ))
-    resolved <- resolve_highlight_node(x, nd)
-    nd <- resolved$node
-    layer_shape <- shape
-    if (layer_shape == "auto") {
-      layer_shape <- if (x$layout %in% c("equal_angle", "ape", "daylight")) {
-        "encircle"
-      } else {
-        "rect"
-      }
-    }
-
-    if (isTRUE(resolved$collapsed)) {
-      if (isTRUE(gradient)) {
-        warning("`gradient = TRUE` is ignored for collapsed-clade highlights.",
-                call. = FALSE)
-      }
-      dat <- highlight_collapsed_data(
-        x = x,
-        node = nd,
-        fill_color = fill_color,
-        border_color = border_color,
-        alpha = alpha,
-        linewidth = linewidth,
-        linetype = linetype
-      )
-      x$plot <- x$plot +
-        ggplot2::geom_polygon(
-          data = dat,
-          mapping = ggplot2::aes(
-            x = .data$x, y = .data$y,
-            group = .data$group
-          ),
-          fill = fill_color,
-          colour = border_color,
-          alpha = alpha,
-          linewidth = linewidth,
-          linetype = linetype,
-          inherit.aes = FALSE,
-          show.legend = FALSE,
-          ...
-        )
-    } else if (layer_shape == "encircle") {
-      if (isTRUE(gradient)) {
-        warning("`gradient = TRUE` is ignored for `shape = \"encircle\"`.",
-                call. = FALSE)
-      }
-      dat <- highlight_encircle_data(
-        x = x,
-        node = nd,
-        fill_color = fill_color,
-        border_color = border_color,
-        alpha = alpha,
-        linewidth = linewidth,
-        linetype = linetype,
-        expand = expand
-      )
-      x$plot <- x$plot +
-        ggplot2::geom_polygon(
-          data = dat,
-          mapping = ggplot2::aes(
-            x = .data$x, y = .data$y,
-            group = .data$group
-          ),
-          fill = fill_color,
-          colour = border_color,
-          alpha = alpha,
-          linewidth = linewidth,
-          linetype = linetype,
-          inherit.aes = FALSE,
-          show.legend = FALSE,
-          ...
-        )
-    } else if (x$layout %in% highlight_sector_layouts()) {
-      if (layer_shape == "roundrect") {
-        warning("`shape = \"roundrect\"` falls back to a sector highlight ",
-                "for circular/fan/radial/inward-circular layouts.",
-                call. = FALSE)
-      }
-      if (isTRUE(gradient)) {
-        warning("`gradient = TRUE` is ignored for sector highlights.",
-                call. = FALSE)
-      }
-      dat <- highlight_sector_data(
-        x = x,
-        node = nd,
-        fill_color = fill_color,
-        border_color = border_color,
-        alpha = alpha,
-        linewidth = linewidth,
-        linetype = linetype,
-        extend = extend,
-        extendto = extendto,
-        expand = expand
-      )
-      x$plot <- x$plot +
-        ggplot2::geom_polygon(
-          data = dat,
-          mapping = ggplot2::aes(
-            x = .data$x, y = .data$y,
-            group = .data$group
-          ),
-          fill = fill_color,
-          colour = border_color,
-          alpha = alpha,
-          linewidth = linewidth,
-          linetype = linetype,
-          inherit.aes = FALSE,
-          show.legend = FALSE,
-          ...
-        )
-    } else {
-      dat <- highlight_rect_data(
-        x = x,
-        node = nd,
-        fill_color = fill_color,
-        border_color = border_color,
-        alpha = alpha,
-        linewidth = linewidth,
-        linetype = linetype,
-        extend = extend,
-        extendto = extendto,
-        expand = expand
-      )
-      x$plot <- x$plot +
-        geom_highlight_rect(
-          data = dat,
-          gradient = gradient,
-          gradient_direction = gradient_direction,
-          gradient_length = as.integer(gradient_length),
-          roundrect = layer_shape == "roundrect",
-          fill_value = fill_color,
-          border_value = border_color,
-          alpha = alpha,
-          linewidth = linewidth,
-          linetype = linetype,
-          ...
-        )
-    }
+      gradient_direction = gradient_direction, gradient_length = gradient_length,
+      dots = list(...)
+    )
+    x$plot <- x$plot + highlight_node_layer(x, p)
+    p$layer_index <- length(x$plot$layers)
+    p$pretree <- !isTRUE(x$has_tree)
+    x <- register_layer(x, "highlight", p)
   }
 
   if (isTRUE(to_bottom)) {
@@ -891,92 +862,15 @@ add_balance_highlight <- function(x, node,
 
   node <- as.integer(node)
   before <- length(x$plot$layers)
-  x <- register_layer(x, "balance_highlight", list(
+  p <- list(
     node = node, fill = fill_color, border = border_color, alpha = alpha,
     linewidth = linewidth, linetype = linetype, extend = extend,
-    extendto = extendto, expand = expand
-  ))
-
-  if (x$layout %in% c("equal_angle", "ape", "daylight")) {
-    dat <- highlight_balance_encircle_data(
-      x = x,
-      node = node,
-      fill_color = fill_color,
-      border_color = border_color,
-      alpha = alpha,
-      linewidth = linewidth,
-      linetype = linetype,
-      expand = expand
-    )
-    x$plot <- x$plot +
-      ggplot2::geom_polygon(
-        data = dat,
-        mapping = ggplot2::aes(
-          x = .data$x, y = .data$y,
-          group = .data$group
-        ),
-        fill = fill_color,
-        colour = border_color,
-        alpha = alpha,
-        linewidth = linewidth,
-        linetype = linetype,
-        inherit.aes = FALSE,
-        show.legend = FALSE,
-        ...
-      )
-  } else if (x$layout %in% highlight_sector_layouts()) {
-    dat <- highlight_balance_sector_data(
-      x = x,
-      node = node,
-      fill_color = fill_color,
-      border_color = border_color,
-      alpha = alpha,
-      linewidth = linewidth,
-      linetype = linetype,
-      extend = extend,
-      extendto = extendto,
-      expand = expand
-    )
-    x$plot <- x$plot +
-      ggplot2::geom_polygon(
-        data = dat,
-        mapping = ggplot2::aes(
-          x = .data$x, y = .data$y,
-          group = .data$group
-        ),
-        fill = fill_color,
-        colour = border_color,
-        alpha = alpha,
-        linewidth = linewidth,
-        linetype = linetype,
-        inherit.aes = FALSE,
-        show.legend = FALSE,
-        ...
-      )
-  } else {
-    dat <- highlight_balance_rect_data(
-      x = x,
-      node = node,
-      fill_color = fill_color,
-      border_color = border_color,
-      alpha = alpha,
-      linewidth = linewidth,
-      linetype = linetype,
-      extend = extend,
-      extendto = extendto,
-      expand = expand
-    )
-    x$plot <- x$plot +
-      geom_highlight_rect(
-        data = dat,
-        fill_value = fill_color,
-        border_value = border_color,
-        alpha = alpha,
-        linewidth = linewidth,
-        linetype = linetype,
-        ...
-      )
-  }
+    extendto = extendto, expand = expand, dots = list(...)
+  )
+  x$plot <- x$plot + balance_highlight_layer(x, p)
+  p$layer_index <- length(x$plot$layers)
+  p$pretree <- !isTRUE(x$has_tree)
+  x <- register_layer(x, "balance_highlight", p)
 
   if (isTRUE(to_bottom)) {
     added <- seq.int(before + 1L, length(x$plot$layers))

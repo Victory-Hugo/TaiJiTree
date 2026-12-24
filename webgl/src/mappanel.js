@@ -1,4 +1,5 @@
 import { CHINA, COUNTRIES, GEO_TYPES, PROJECTIONS, autoMeridian, buildSites, degreeLabel, extentBox, graticuleStep, migrateMapState, normalizeExtent, normalizeMapLayer, projectedBox, shapePoints, shiftRing, symbolFills, symbolShapes, symbolSizes, wrapLon, MAP_GLYPHS } from "./map.js";
+import { t } from "./i18n.js";
 import { GeoError } from "./geoerror.js";
 import { drawVector, projectVector, splitLine } from "./geovector.js";
 import { cssColor, rasterRequestStyle, vectorColors } from "./geostyle.js";
@@ -524,7 +525,7 @@ export class MapPanel {
   }
   // "offline" (bundled Natural Earth) or "osm" (online OpenStreetMap tiles, which are Web Mercator).
   setBasemap(b) {
-    this.basemap = BASEMAPS.includes(b) ? b : "offline";
+    this.basemap = b === "osm" && window.confirm(t("map2.consent")) ? "osm" : "offline";
     if (this.basemap === "osm") this.projection = "mercator";
     this.project();
     this.fit();
@@ -1062,8 +1063,11 @@ export class MapPanel {
     this.extent = { ...MAP_DEFAULT.extent, ...normalizeExtent(st.extent) };
     this.projection = PROJECTIONS[st.projection] ? st.projection : MAP_DEFAULT.projection;
     this.centralParallel = st.centralParallel == null || st.centralParallel === "auto" ? "auto" : Math.max(-85, Math.min(85, Number(st.centralParallel) || 0));
-    this.basemap = BASEMAPS.includes(st.basemap) ? st.basemap : "offline";
-    if (this.basemap === "osm") this.projection = "mercator";
+    this.basemap = "offline";
+    if (st.basemap === "osm") {
+      this.projection = "mercator";
+      if (window.confirm(t("map2.consent"))) this.basemap = "osm";
+    }
     this.centralMeridian = st.centralMeridian === undefined || st.centralMeridian === "auto" ? "auto" : wrapLon(Number(st.centralMeridian) || 0);
     const m = migrateMapState(st);
     const style = m.style ?? {};

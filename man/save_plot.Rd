@@ -34,13 +34,22 @@ object.}
 
 \item{view_plot}{Whether to display the plot after saving.}
 
-\item{...}{Additional graphics export arguments.}
+\item{...}{Additional graphics export arguments, such as \code{bg} for the page
+background.}
 }
 \value{
 \code{x}, invisibly.
 }
 \description{
 Export tree plots or a figure to a graphics file.
+}
+\details{
+The page background is \code{bg} when given. Otherwise it is the
+background set with \code{\link[=adjust_tree_theme]{adjust_tree_theme()}} or a figure's canvas, and white
+when none is set. Use \code{bg = "transparent"} for a transparent image.
+
+A \code{width} or \code{height} smaller than the plot cuts the plot at the page edge;
+\code{save_plot()} keeps the page size and warns with the size the plot needs.
 }
 \examples{
 taiji_example_codeml_tree |> taijitree() |> add_tree() |>

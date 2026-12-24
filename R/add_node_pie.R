@@ -105,13 +105,13 @@ pie_tip_lists <- function(data, tips) {
   })
 }
 
-# Node number of each row (NA if unmatched).
-pie_match_nodes <- function(tree, data, key) {
+# ape number of each row's node in `tree` (NA if unmatched); `ids` are the stable numbers that `by = "node"` refers to.
+pie_match_nodes <- function(tree, data, key, ids = NULL) {
   n_tip <- length(tree$tip.label)
   n_node <- n_tip + tree$Nnode
   if (key$mode == "node") {
     keys <- extra_key_chr(data[[key$data_by]])
-    node <- match(keys, as.character(seq_len(n_node)), incomparables = NA)
+    node <- match(keys, as.character(ids %||% seq_len(n_node)), incomparables = NA)
     return(list(node = node, keys = keys))
   }
   if (key$mode == "label") {
@@ -365,6 +365,7 @@ GeomTaijitreePie <- ggplot2::ggproto(
 #' taiji_example_codeml_tree |> taijitree() |> add_tree() |>
 #'   add_node_pie(d, by = "node", columns = c("A", "B")) |> print()
 #'
+#' @keywords internal
 #' @exportS3Method grid::makeContent
 makeContent.taijitree_pie <- function(x) {
   cx <- grid::convertX(grid::unit(x$cx, "npc"), "mm", valueOnly = TRUE)
@@ -475,9 +476,11 @@ add_node_pie <- function(x, data, by = NULL, columns = NULL, category = NULL, va
   tree <- x$tree
   n_tip <- length(tree$tip.label)
   all_labels <- c(tree$tip.label, if (is.null(tree$node.label)) rep("", tree$Nnode) else tree$node.label)
-  label_of <- function(v) ifelse(is.na(all_labels[v]) | !nzchar(all_labels[v]),
-                                 paste0("node ", v), all_labels[v])
-  m <- pie_match_nodes(tree, dat, key)
+  label_of <- function(v) {
+    lab <- all_labels[node_index_of(x, v)]
+    ifelse(is.na(lab) | !nzchar(lab), paste0("node ", v), lab)
+  }
+  m <- pie_match_nodes(tree, dat, key, node_ids_of(x))
   miss <- is.na(m$node)
   if (all(miss)) {
     stop("No row of `data` matched a node (", switch(key$mode,
@@ -492,7 +495,7 @@ add_node_pie <- function(x, data, by = NULL, columns = NULL, category = NULL, va
             "match a node and are not drawn: ", extra_examples(bad), ".", call. = FALSE)
   }
   dat <- dat[!miss, , drop = FALSE]
-  node <- m$node[!miss]
+  node <- node_id(x, m$node[!miss])
 
   rec <- pie_records(dat, node, fmt, label_of)
   totals <- tapply(rec$value, rec$node, sum)

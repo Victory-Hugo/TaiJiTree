@@ -41,7 +41,7 @@ for (const [layout, fn] of Object.entries(layouts)) {
   const label = layout === "ape" ? "" : ` |> add_clade_label(node = open[2], label = "Clade \\"B\\"", bar_offset = 0.05, color = "darkred", angle = "auto", hjust = 0)`;
   const draw = `x <- taijitree(tr) |> add_extra_data(nodes) |> ${fn}(color = grp, ${extra}ladderize = TRUE, collapse_min = 15, collapse_max = 80, auto_collapse_min_tips = 200)
 open <- with(x$layout_data, node[!isTip & !.is_collapsed & node != ${1501}])
-open <- open[vapply(open, function(v) any(x$layout_data$isTip & x$layout_data$node %in% highlight_descendant_nodes(x$tree, v)), logical(1))]
+open <- open[vapply(open, function(v) any(x$layout_data$isTip & x$layout_data$node %in% highlight_descendant_nodes(x, v)), logical(1))]
 hidden <- as.integer(names(x$collapse_state$hidden_to_collapsed)[1])
 x <- x |> add_highlight(node = open[1], fill_color = "#CC6677", alpha = 0.4) |> add_highlight(node = hidden, border_color = "grey20", to_bottom = TRUE)${label} |>
   add_tip_points(color = grp, size = 1) |> add_node_points(shape = "square", color = "#3366CC") |> add_tip_labels(fontsize = 4, align = TRUE, color = "navy")`;

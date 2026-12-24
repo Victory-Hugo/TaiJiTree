@@ -165,12 +165,16 @@ test_that("对齐 tip label 时 legend 间距顶到标签预留宽度（不重�
   p <- taijitree(tree) |>
     add_tree(color = branch.length) |>
     add_tip_labels(align = TRUE)
-  spacing <- grid::convertUnit(p$plot$theme$legend.box.spacing, "mm",
+  plot <- taijitree_plot(p)
+  spacing <- grid::convertUnit(plot$theme$legend.box.spacing, "mm",
                                valueOnly = TRUE)
-  margin <- grid::convertUnit(p$plot$theme$plot.margin, "mm",
+  margin <- grid::convertUnit(plot$theme$plot.margin, "mm",
                               valueOnly = TRUE)[2]
-  expect_equal(spacing, margin)
+  # The labels' room lies between the panel and the legend, not again outside the legend.
   expect_true(spacing > 10)
+  expect_equal(margin, 0)
+  m <- text_boxes(p)
+  expect_equal(outside(m), 0)
   # The panel remains an absolute-size square and is not distorted by the legend.
   expect_equal(as.numeric(p$plot$theme$panel.widths), 50)
   expect_equal(as.numeric(p$plot$theme$panel.heights), 50)

@@ -1,7 +1,8 @@
 # Topology edits: rerooting, rotating child branches and subtree extraction.
 #
-# Edited trees are renumbered in preorder (tips 1..n, root n+1, internal nodes increasing in preorder);
-# TaiJiTree Studio uses the same rule, so both sides give the same node numbers for the same tree.
+# Edited trees are renumbered in preorder (tips 1..n, root n+1, internal nodes increasing in preorder) as ape requires;
+# the stable node numbers seen by users stay those of the input tree (see node_ids.R). TaiJiTree Studio uses the same
+# rules, so both sides give the same numbers for the same tree.
 # When numbering changes, node annotations (`node_data`, `node.label`) move with the branch: every branch on a reversed
 # path keeps its own annotation and a tip's annotation always belongs to that tip.
 
@@ -75,7 +76,9 @@ adjacency_to_phylo <- function(adj) {
   attr(tree, "order") <- "cladewise"
   from_all <- integer(length(slots))
   from_all[new_id[slots]] <- ifelse(is_tip, slots, adj$src[slots])
-  list(tree = tree, new_id = new_id, from = from_all)
+  slot_of <- integer(length(slots))
+  slot_of[new_id[slots]] <- slots
+  list(tree = tree, new_id = new_id, from = from_all, slot_of = slot_of)
 }
 
 n_old_tips <- function(adj) length(adj$tip_label)
@@ -179,7 +182,7 @@ reroot_tree_node <- function(tree, node, branch = FALSE, position = 0.5) {
   unchanged <- setdiff(seq_len(old_total), c(adj$changed, adj$dead))
   map <- rep(NA_integer_, old_total)
   map[unchanged] <- built$new_id[unchanged]
-  list(tree = built$tree, from = built$from, map = map)
+  list(tree = built$tree, from = built$from, slot_of = built$slot_of, map = map)
 }
 
 # Counterpart of old internal nodes in the new tree: the same node only if both the tip set and the partition into child branches agree, otherwise NA.
@@ -213,11 +216,13 @@ clade_match <- function(old_tree, new_tree, nodes) {
 
 # ---- Annotations and rules move with the numbering ----
 
-remap_node_data <- function(node_data, from, total) {
+# `from` gives the old ape number whose annotation each new node takes (0: none); rows are keyed by stable numbers.
+remap_node_data <- function(node_data, from, old_ids, new_ids) {
   if (is.null(node_data) || nrow(node_data) == 0L) return(node_data)
-  idx <- match(from, node_data$node)
-  out <- node_data[idx, , drop = FALSE]
-  out$node <- seq_len(total)
+  source <- rep(NA_integer_, length(from))
+  source[from > 0L] <- old_ids[from[from > 0L]]
+  out <- node_data[match(source, node_data$node), , drop = FALSE]
+  out$node <- new_ids
   rownames(out) <- NULL
   out
 }
@@ -245,12 +250,14 @@ remap_rotations <- function(rot, old_tree, new_tree) {
 }
 
 # Recompute layout-related state after editing; node annotations and layer rules move with the numbering.
-apply_tree_edit <- function(x, new_tree, from, new_source = NULL) {
+apply_tree_edit <- function(x, new_tree, from, slot_of, new_source = NULL) {
   old_tree <- x$tree
   if (!is.null(x$source_tree)) x$source_tree <- new_source
   new_tree <- reapply_branch_length(new_tree, x$branch_length_spec)
-  total <- length(new_tree$tip.label) + new_tree$Nnode
-  x$node_data <- remap_node_data(x$node_data, from, total)
+  ids <- edited_node_ids(x, slot_of)
+  x$node_data <- remap_node_data(x$node_data, from, node_ids_of(x), ids$ids)
+  x$node_ids <- ids$ids
+  x$node_id_max <- ids$max
   x$rotations <- remap_rotations(x$rotations, old_tree, new_tree)
   x$clade_colors <- remap_rule_table(x$clade_colors, old_tree, new_tree)
   x$clades <- remap_clades(x$clades, old_tree, new_tree)
@@ -270,7 +277,7 @@ reapply_branch_length <- function(tree, spec) {
 }
 
 refresh_layout_state <- function(x) {
-  layout <- tree_to_layout(x$tree)
+  layout <- relabel_layout(tree_to_layout(x$tree), node_ids_of(x))
   layout$nodes <- merge_node_data(layout$nodes, x$node_data)
   tips <- layout$nodes[layout$nodes$isTip, ]
   x$layout_data <- layout$nodes
@@ -287,19 +294,16 @@ refresh_layout_state <- function(x) {
 # ---- Node arguments ----
 
 # `node` is a node number, `tips` a vector of tip labels (their MRCA) or a list of label vectors (one node per vector).
-resolve_edit_nodes <- function(tree, node = NULL, tips = NULL,
+# Returns ape numbers of `x$tree`; `node` holds stable numbers.
+resolve_edit_nodes <- function(x, node = NULL, tips = NULL,
                                internal = TRUE, caller = "adjust_*()") {
   if (!is.null(node) == !is.null(tips)) {
     stop("`", caller, "` needs exactly one of `node` or `tips`.", call. = FALSE)
   }
+  tree <- x$tree
   n <- length(tree$tip.label)
-  total <- n + tree$Nnode
   if (!is.null(node)) {
-    if (!is.numeric(node) || length(node) == 0L || anyNA(node) ||
-        any(node != round(node)) || any(node < 1 | node > total)) {
-      stop("`node` must be node numbers of the tree.", call. = FALSE)
-    }
-    nodes <- as.integer(node)
+    nodes <- node_index(x, node)
   } else {
     sets <- if (is.list(tips)) tips else list(tips)
     nodes <- vapply(sets, function(set) {
@@ -334,7 +338,8 @@ check_not_drawn <- function(x, caller) {
 #' Place the root at a node or along a branch.
 #'
 #' @param x A `taijitree` object without a tree layer.
-#' @param node New root node or child of the selected branch.
+#' @param node New root node or child of the selected branch, numbered as in the
+#'   input tree.
 #' @param tips Tip labels identifying the most recent common ancestor (MRCA).
 #' @param branch Whether to place the root on the branch above the selected
 #'   node.
@@ -366,6 +371,8 @@ adjust_reroot <- function(x, node = NULL, tips = NULL, branch = FALSE,
     x$tree <- snapshot$tree
     x$source_tree <- snapshot$source_tree
     x$node_data <- snapshot$node_data
+    x$node_ids <- snapshot$node_ids
+    x$node_id_max <- snapshot$node_id_max
     x$root_origin <- NULL
     return(refresh_layout_state(x))
   }
@@ -377,7 +384,7 @@ adjust_reroot <- function(x, node = NULL, tips = NULL, branch = FALSE,
     stop("`position` must be a single number between 0 and 1 (exclusive).",
          call. = FALSE)
   }
-  target <- resolve_edit_nodes(x$tree, node, tips, internal = !branch,
+  target <- resolve_edit_nodes(x, node, tips, internal = !branch,
                                caller = "adjust_reroot()")
   if (length(target) != 1L) {
     stop("`adjust_reroot()` takes a single node.", call. = FALSE)
@@ -393,9 +400,10 @@ adjust_reroot <- function(x, node = NULL, tips = NULL, branch = FALSE,
   }
   if (is.null(x$root_origin)) {
     x$root_origin <- list(tree = x$tree, source_tree = x$source_tree,
-                          node_data = x$node_data)
+                          node_data = x$node_data, node_ids = node_ids_of(x),
+                          node_id_max = node_id_max_of(x))
   }
-  apply_tree_edit(x, edited$tree, edited$from, edited_source)
+  apply_tree_edit(x, edited$tree, edited$from, edited$slot_of, edited_source)
 }
 
 # ---- Rotating child branches ----
@@ -430,7 +438,7 @@ reorder_children <- function(tree, rotations) {
 #' Reorder child branches at selected internal nodes.
 #'
 #' @param x A `taijitree` object without a tree layer.
-#' @param node Internal node numbers.
+#' @param node Internal node numbers of the input tree.
 #' @param tips Tip labels identifying an MRCA, or a list of such vectors.
 #' @param times Rotation count, negative to reverse direction or zero to clear
 #'   rotations.
@@ -459,7 +467,7 @@ adjust_rotate <- function(x, node = NULL, tips = NULL, times = 1L,
       times != round(times)) {
     stop("`times` must be a single whole number.", call. = FALSE)
   }
-  nodes <- resolve_edit_nodes(x$tree, node, tips, caller = "adjust_rotate()")
+  nodes <- resolve_edit_nodes(x, node, tips, caller = "adjust_rotate()")
   current <- x$rotations
   if (is.null(current)) current <- integer(0)
   kids <- tree_child_index(x$tree)
@@ -483,7 +491,7 @@ adjust_rotate <- function(x, node = NULL, tips = NULL, times = 1L,
 #' Keep the descendants of one internal node and discard existing plot layers.
 #'
 #' @param x A `taijitree` object.
-#' @param node Internal node number of the subtree root.
+#' @param node Internal node number of the subtree root in the input tree.
 #' @param tips Tip labels identifying the most recent common ancestor (MRCA).
 #' @param keep_collapse Whether to retain collapsed clades among surviving
 #'   tips.
@@ -498,7 +506,7 @@ adjust_rotate <- function(x, node = NULL, tips = NULL, times = 1L,
 adjust_prune <- function(x, node = NULL, tips = NULL, keep_collapse = TRUE) {
   check_taijitree(x)
   check_keep_collapse(keep_collapse)
-  target <- resolve_edit_nodes(x$tree, node, tips, caller = "adjust_prune()")
+  target <- resolve_edit_nodes(x, node, tips, caller = "adjust_prune()")
   if (length(target) != 1L) {
     stop("`adjust_prune()` takes a single node.", call. = FALSE)
   }
@@ -515,8 +523,10 @@ adjust_prune <- function(x, node = NULL, tips = NULL, keep_collapse = TRUE) {
                    verbose = FALSE)
   out$input <- x$input
   out$source_tree <- if (!is.null(x$source_tree)) subtree_of(x$source_tree)$tree
-  total <- length(sub_tree$tip.label) + sub_tree$Nnode
-  out$node_data <- remap_node_data(x$node_data, built$from, total)
+  ids <- edited_node_ids(x, built$slot_of)
+  out$node_data <- remap_node_data(x$node_data, built$from, node_ids_of(x), ids$ids)
+  out$node_ids <- ids$ids
+  out$node_id_max <- ids$max
   out$branch_length_desc <- x$branch_length_desc
   out$branch_length_spec <- x$branch_length_spec
   out$verbose <- x$verbose
@@ -574,7 +584,7 @@ remove_tips_tree <- function(tree, drop) {
   adj$par <- new_par
   adj$len <- new_len
   adj$root <- root
-  adjacency_to_phylo(adj)[c("tree", "from")]
+  adjacency_to_phylo(adj)[c("tree", "from", "slot_of")]
 }
 
 apply_tip_removal <- function(x, drop, keep_collapse = TRUE) {
@@ -590,7 +600,7 @@ apply_tip_removal <- function(x, drop, keep_collapse = TRUE) {
     new_source <- remove_tips_tree(src, match(labels, src$tip.label))$tree
   }
   x$root_origin <- NULL
-  x <- apply_tree_edit(x, built$tree, built$from, new_source)
+  x <- apply_tree_edit(x, built$tree, built$from, built$slot_of, new_source)
   carry_clades(x, old, clades, built, keep_collapse)
 }
 
@@ -608,7 +618,7 @@ check_remaining_tips <- function(tree, drop, caller) {
 #' Delete entire clades and their descendant tips.
 #'
 #' @param x A `taijitree` object without a tree layer.
-#' @param node Internal node numbers excluding the root.
+#' @param node Internal node numbers of the input tree, excluding the root.
 #' @param tips At least two tip labels identifying an MRCA, or a list of such
 #'   vectors.
 #' @param keep_collapse Whether to retain collapsed clades with at least two
@@ -635,7 +645,7 @@ remove_clade <- function(x, node = NULL, tips = NULL, keep_collapse = TRUE) {
            "`remove_tip()` to delete single tips.", call. = FALSE)
     }
   }
-  nodes <- resolve_edit_nodes(tree, node, tips, caller = "remove_clade()")
+  nodes <- resolve_edit_nodes(x, node, tips, caller = "remove_clade()")
   if (any(nodes == n + 1L)) {
     stop("The root cannot be removed.", call. = FALSE)
   }

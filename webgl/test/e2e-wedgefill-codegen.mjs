@@ -107,7 +107,7 @@ out <- lapply(codes, function(code) {
     a <- vapply(by, function(p) area(p$x, p$y), numeric(1))
     col <- vapply(by, function(p) p$color[1], "")
     tot <- tapply(a, col, sum)
-    list(label = g$tree$node.label[nd - length(g$tree$tip.label)], color = names(tot), share = as.numeric(tot) / sum(tot))
+    list(label = g$tree$node.label[node_index_of(g, nd) - length(g$tree$tip.label)], color = names(tot), share = as.numeric(tot) / sum(tot))
   })
 })
 jsonlite::write_json(out, "${join(dir, "out.json")}", auto_unbox = TRUE, null = "null", na = "null", digits = NA)

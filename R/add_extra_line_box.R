@@ -278,7 +278,7 @@ add_extra_tip_connect_line <- function(x, value, data = NULL, by = NULL, group =
   dup <- duplicated(paste(extra_nodes(dat), gv, sep = "\r"))
   if (any(dup)) {
     stop("`", caller, "()` needs one value per tip", if (!is.null(key)) " and group",
-         "; these tips have several rows: ", extra_examples(x$tree$tip.label[extra_nodes(dat)[dup]]),
+         "; these tips have several rows: ", extra_examples(tip_labels_by_id(x)[extra_nodes(dat)[dup]]),
          ".", call. = FALSE)
   }
   color_map <- NULL
@@ -423,19 +423,19 @@ add_extra_boxplot <- function(x, value = NULL, data = NULL, by = NULL, stats = N
     dup <- extra_nodes(dat)[duplicated(extra_nodes(dat))]
     if (length(dup) > 0) {
       stop("Precomputed `stats` need one row per tip; these tips have several: ",
-           extra_examples(x$tree$tip.label[dup]), ".", call. = FALSE)
+           extra_examples(tip_labels_by_id(x)[dup]), ".", call. = FALSE)
     }
     q <- vapply(need, function(nm) as.numeric(dat[[stats[[nm]]]]), numeric(nrow(dat)))
     q <- matrix(q, nrow = nrow(dat))
     bad <- rowSums(!is.finite(q)) > 0
     if (any(bad)) {
       stop("Precomputed `stats` have missing or non-finite values for tips ",
-           extra_examples(x$tree$tip.label[extra_nodes(dat)[bad]]), ".", call. = FALSE)
+           extra_examples(tip_labels_by_id(x)[extra_nodes(dat)[bad]]), ".", call. = FALSE)
     }
     unordered <- apply(q, 1, function(r) any(diff(r) < 0))
     if (any(unordered)) {
       stop("Precomputed `stats` must satisfy ymin <= lower <= middle <= upper <= ymax; ",
-           "they do not for tips ", extra_examples(x$tree$tip.label[extra_nodes(dat)[unordered]]), ".",
+           "they do not for tips ", extra_examples(tip_labels_by_id(x)[extra_nodes(dat)[unordered]]), ".",
            call. = FALSE)
     }
     records <- data.frame(node = extra_nodes(dat), ymin = q[, 1], lower = q[, 2], middle = q[, 3],

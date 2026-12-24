@@ -93,6 +93,7 @@ const tilePng = (() => {
 })();
 let tileHits = 0;
 await page.route("https://tile.openstreetmap.org/**", (route) => (tileHits++, route.fulfill({ status: 200, contentType: "image/png", headers: { "access-control-allow-origin": "*" }, body: tilePng })));
+page.once("dialog", d => d.accept());
 await page.selectOption("#mapBasemap", "osm");
 const osm = await page.evaluate(async () => {
   const m = window.taijitreeGui.figure.panels[1].app;

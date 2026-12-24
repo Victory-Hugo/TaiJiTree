@@ -1,4 +1,4 @@
-import { FIGURE_DEFAULT, LINK_DEFAULT, LINK_HIGHLIGHT, MAX_PANELS, clampSplit, mergeLegends, normalizeFigure, inRect, keyIndex, linkColors, linkCubic, matchLinks, normalizeLinkStyle, panelRects, readRelations, tipKeys } from "./figure.js";
+import { FIGURE_DEFAULT, LINK_DEFAULT, LINK_HIGHLIGHT, MAX_PANELS, clampSplit, mergeLegends, normalizeFigure, inRect, keyIndex, linkColors, linkCubic, matchLinks, normalizeLinkStyle, panelRects, readRelations, reserveLegend, tipKeys } from "./figure.js";
 import { keyString } from "./table.js";
 import { colorValue, setColorValue } from "./colorpicker.js";
 import { GG_PT } from "./styles.js";
@@ -214,8 +214,12 @@ export function setupFigure({ $, t, stage, primary, createApp, createMap, activa
       if (p.type === "map") p.app.external = outside;
       else p.app.legendExternal = outside;
     }
-    if (outside) legendSig = sigOf(figureLegends());
-    rects = panels.map((p) => rectPx(boxOf(p)));
+    if (outside) {
+      const list = figureLegends();
+      legendSig = sigOf(list);
+      legendBox = legendLayout(list, W, H)?.box ?? null;
+    }
+    rects = panels.map((p) => reserveLegend(rectPx(boxOf(p)), legendBox, figure.legend, W, H, GAP));
     Object.assign(page.style, { width: `${W}px`, height: `${H}px`, background: cv.background });
     applyViewport(false);
     const k = displayScale();

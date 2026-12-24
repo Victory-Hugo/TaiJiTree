@@ -32,8 +32,8 @@ export function panelRange(tree, lay) {
   return { x: [x0 - ex, x1 + ex], y: [y0 - ey, y1 + ey] };
 }
 
-// adjust_tree_theme("tree2" | "dendrogram"): a bottom axis along the panel with ticks, labels and the title "x", and for
-// "dendrogram" a frame around the panel; drawn on the canvas, in the figure's colours.
+// adjust_tree_theme("tree2" | "dendrogram"): a bottom axis along the panel with ticks and labels, and for "dendrogram" a
+// frame around the panel; drawn on the canvas, in the figure's colours.
 export function treeAxisRange(app) {
   const range = panelRange(app.tree, app.lay);
   if (app.layers?.some(l => l.visible && l.type.startsWith("extra_") && l.params.axis && !app.built.get(l.id)?.error)) {
@@ -80,6 +80,5 @@ export function drawAxis(app, ctx, v) {
   ctx.textBaseline = "middle";
   const labelY = bottom + TICK_PX + GAP_PX + size / 2;
   breaks.forEach((b, i) => ctx.fillText(labels[i], X(b), labelY));
-  ctx.fillText("x", (left + right) / 2, labelY + size / 2 + 2.75 * PT_PX + size / 2);
   ctx.restore();
 }

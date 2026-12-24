@@ -1215,6 +1215,7 @@ const VERBS = {
     set(params, "vjust", call.num("vjust"));
     set(params, "align", call.bool("align"));
     boxParams(call, params);
+    rowSubset(call, params, true);
     addLayer(state, call, "tip_labels", params);
   },
   add_tip_point_lines(state, call) {
@@ -1231,6 +1232,7 @@ const VERBS = {
     set(params, "hjust", call.num("hjust"));
     set(params, "vjust", call.num("vjust"));
     boxParams(call, params);
+    rowSubset(call, params, false);
     addLayer(state, call, "node_labels", params);
   },
   add_branch_lengths(state, call) {
@@ -1326,21 +1328,9 @@ const VERBS = {
       set(params, "right", call.str("right"));
       set(params, "sep", call.str("sep"));
     }
-    const d = call.ast("data");
-    if (!d) params.scope = "all";
-    else {
-      const rows = call.ev.eval(d);
-      const f = rows.t === "rows" ? rows.node : null;
-      const cond = f && fnName(f.fn)?.name === "filter_rows" && f.args.length === 1 ? f.args[0].value : null;
-      if (f && fnName(f.fn)?.name === "all_rows") params.scope = "all";
-      else if (cond?.k === "sym" && cond.name === "isTip") params.scope = "tips";
-      else if (cond?.k === "unary" && cond.op === "!" && cond.x.k === "sym" && cond.x.name === "isTip") params.scope = "internal";
-      else if (cond?.k === "binary" && cond.op === "%in%" && cond.l.k === "sym" && cond.l.name === "node") {
-        const v = call.ev.eval(cond.r);
-        params.scope = "nodes";
-        params.nodes = v.t === "node" ? v.refs : nums(v, "node", cond.r.pos).map((n) => ({ num: n }));
-      } else fail("computedValue", { what: deparse(d) }, d.pos);
-    }
+    const rows = rowSelection(call);
+    params.scope = rows.scope;
+    if (rows.nodes) params.nodes = rows.nodes;
     if (call.has("fontsize")) params.fontsize = numOrAuto(call, "fontsize");
     fontParams(call, params);
     colorParams(state, call, params);
@@ -1516,11 +1506,38 @@ function numOrNa(call, k) {
   return v.t === "vec" && v.v[0] == null ? null : num(v, k, call.pos(k));
 }
 
+// data = all_rows() / filter_rows(isTip) / filter_rows(!isTip) / filter_rows(node %in% ...): the scope of the rows and,
+// for the last, the nodes; any other selection depends on data Studio does not evaluate and is reported.
+function rowSelection(call) {
+  const d = call.ast("data");
+  if (!d) return { scope: "all" };
+  const rows = call.ev.eval(d);
+  const f = rows.t === "rows" ? rows.node : null;
+  const cond = f && fnName(f.fn)?.name === "filter_rows" && f.args.length === 1 ? f.args[0].value : null;
+  if (f && fnName(f.fn)?.name === "all_rows") return { scope: "all" };
+  if (cond?.k === "sym" && cond.name === "isTip") return { scope: "tips" };
+  if (cond?.k === "unary" && cond.op === "!" && cond.x.k === "sym" && cond.x.name === "isTip") return { scope: "internal" };
+  if (cond?.k === "binary" && cond.op === "%in%" && cond.l.k === "sym" && cond.l.name === "node") {
+    const v = call.ev.eval(cond.r);
+    return { scope: "nodes", nodes: v.t === "node" ? v.refs : nums(v, "node", cond.r.pos).map((n) => ({ num: n })) };
+  }
+  fail("computedValue", { what: deparse(d) }, d.pos);
+}
+
+// data = of a point or label layer of tips (`tips` true) or internal nodes: a node list narrows it and the other kind's
+// scope leaves it empty, as in R; its own kind's scope and all_rows() keep every row.
+function rowSubset(call, params, tips) {
+  const rows = rowSelection(call);
+  if (rows.nodes) params.nodes = rows.nodes;
+  else if (rows.scope === (tips ? "internal" : "tips")) params.nodes = [];
+}
+
 function pointVerb(state, call, type) {
   const params = {};
   set(params, "size", numOrAuto(call, "size"));
   colorParams(state, call, params);
   set(params, "shape", shapeOf(call));
+  if (type !== "root_point") rowSubset(call, params, type === "tip_points");
   addLayer(state, call, type, params);
 }
 
@@ -1676,7 +1693,7 @@ function toConfig(state, ctx, tree, source, tableIds) {
     for (const [k, v] of entries) w[k] = k === "fillBy" ? field(v) : v;
     wedgeColors.push(w);
   });
-  const reroots = state.reroots.map((s) => (s.remove === "tip" || s.remove === "keep" ? s : s.remove === "clade" ? { remove: "clade", refs: s.refs.map((r) => (r.tips ? [r.tips[0], r.tips.at(-1)] : fail("unsupportedSyntax", { what: "remove_clade(node =)" }))) } : { ref: ref(s.ref), branch: s.branch, position: s.position }));
+  const reroots = state.reroots.map((s) => (s.remove === "tip" || s.remove === "keep" ? s : s.remove === "clade" ? { remove: "clade", refs: s.refs.map((r) => (r.tips ? [r.tips[0], r.tips.at(-1)] : widget ? r.num : fail("unsupportedSyntax", { what: "remove_clade(node =)" }))), ...(s.keepCollapse === false ? { keepCollapse: false } : {}) } : { ref: ref(s.ref), branch: s.branch, position: s.position }));
   const config = {
     version: CONFIG_VERSION,
     ...(widget ? { nodeRefs: "id" } : {}),

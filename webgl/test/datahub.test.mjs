@@ -80,3 +80,13 @@ test("重命名、更换表与保存", () => {
   assert.equal(hub.editedFiles().get(id), "a_edited.csv");
   assert.deepEqual(hub.state().map((d) => [d.id, d.title, d.table === t2]), [[id, "样本", true]]);
 });
+
+test("same expression and schema do not identify different values or sheets", () => {
+  const hub = new DataHub();
+  for (const [x, sheet] of [[1, "A"], [2, "A"], [1, "B"], [1, "A"]]) {
+    const a = engine();
+    a.addTable({ expr: "d", sheet, table: readDelimited("x\n" + x, "csv") }, "t1");
+    syncTables(hub, a);
+  }
+  assert.deepEqual(hub.state().map(d => d.table.columns[0].values[0]), [1, 2, 1]);
+});

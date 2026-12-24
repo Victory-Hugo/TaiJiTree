@@ -1050,7 +1050,7 @@ input[type="color"][data-alpha="00"]::-moz-color-swatch { background: repeating-
 .pe-lib-sw { flex: none; width: 48px; height: 14px; border: 1px solid var(--line); border-radius: var(--r-sm); }
 .pe-lib-row .pe-lib-del[data-armed] { border-color: #d03b3b; color: #d03b3b; }
 
-#icp { flex: none; padding: 2px var(--s-3); text-align: center; font-size: 12px; line-height: 18px; }
+#icp { flex: none; padding: 0 var(--s-3) 5px; text-align: center; font-size: 12px; line-height: 17px; }
 #icp a { color: var(--fg-3); text-decoration: none; }
 #icp a:hover { color: var(--fg-2); text-decoration: underline; }
 [id^="propsWedgeBorderRow_"] { grid-template-columns: minmax(0, 1fr) auto auto; }
@@ -1083,3 +1083,12 @@ input[type="color"][data-alpha="00"]::-moz-color-swatch { background: repeating-
 .dv-clade-table th.num { text-align: right; }
 .dv-clade-table tr.total td { font-weight: 600; border-top: 1px solid var(--line); }
 .clade-rename { margin-bottom: var(--s-1); }
+
+#icp button { background: transparent; border: 0; color: var(--fg-2); font: inherit; cursor: pointer; padding: 0 6px; }
+#icp button:hover, #icp dialog a { text-decoration: underline; color: var(--accent); }
+#icp dialog { position: fixed; margin: auto; max-height: 84vh; width: min(740px, 92vw); padding: 22px; border: 1px solid #8998a6; border-radius: 12px; text-align: left; font: 15px/1.6 system-ui, sans-serif; background: Canvas; color: CanvasText; }
+#icp dialog::backdrop { background: #13263966; }
+#icp dialog > button { position: sticky; float: right; top: 0; font-size: 24px; background: Canvas; color: CanvasText; }
+#icp article :is(p, pre) { margin: 12px 0; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }
+#icp article h3 { margin-top: 22px; }
+#icp article button { margin-left: 8px; color: LinkText; text-decoration: underline; }

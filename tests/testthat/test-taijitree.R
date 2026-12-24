@@ -7,7 +7,7 @@ test_that("taijitree() 返回结构正确的 S3 对象且不画任何图层", {
   expect_named(
     p,
     c("plot", "tree", "layout_data", "segments", "arcs", "curves", "layout",
-      "layout_params", "node_data", "has_tree", "branch_layers",
+      "layout_params", "node_data", "node_ids", "node_id_max", "has_tree", "branch_layers",
       "color_scale_count", "current_color_scale", "collapse_data",
       "collapse_state", "tip_label_params", "tip_pos", "branch_length_desc", "branch_length_spec",
       "verbose", "width", "height", "unit", "input", "source_tree"),
@@ -84,11 +84,14 @@ test_that("add_tip_labels() 自动为 align 标签预留外边距", {
   p <- taijitree(tree) |>
     add_tree() |>
     add_tip_labels(align = TRUE)
-  margin <- grid::convertUnit(p$plot$theme$plot.margin, "mm",
+  plot <- taijitree_plot(p)
+  margin <- grid::convertUnit(plot$theme$plot.margin, "mm",
                               valueOnly = TRUE)
-  built <- ggplot2::ggplot_build(p$plot)
+  built <- ggplot2::ggplot_build(plot)
 
-  expect_true(all(margin > 10))
+  # Room on the right, where the labels are; none added above, below or on the left.
+  expect_true(margin[2] > 10)
+  expect_equal(margin[c(1, 3, 4)], c(0, 0, 0))
   expect_equal(built$layout$coord$clip, "off")
   expect_equal(as.numeric(p$plot$theme$panel.widths), 50)
   expect_equal(as.numeric(p$plot$theme$panel.heights), 50)
@@ -754,4 +757,173 @@ test_that("add_extra_data() 的四种 join 绘图结果相同", {
     lapply(b$data, function(d) d$colour)
   })
   for (k in 2:4) expect_identical(colors[[k]], colors[[1]])
+})
+
+test_that("node_info() 返回全部节点、注释列并去掉坐标", {
+  tree <- ape::rtree(6)
+  meta <- data.frame(label = tree$tip.label, region = letters[1:6],
+                     stringsAsFactors = FALSE)
+  p <- suppressMessages(taijitree(tree, verbose = FALSE) |> add_extra_data(meta))
+  df <- node_info(p)
+  n <- ape::Ntip(tree) + ape::Nnode(tree)
+  expect_s3_class(df, "data.frame")
+  expect_identical(nrow(df), as.integer(n))
+  expect_identical(df$node, seq_len(n))
+  expect_identical(names(df)[1:5], c("node", "parent", "label", "branch.length", "isTip"))
+  expect_false(any(c("x", "y", "r", "theta") %in% names(df)))
+  expect_identical(df$label[df$isTip], tree$tip.label)
+  expect_identical(df$region[match(tree$tip.label, df$label)], letters[1:6])
+  tip_edge <- match(seq_len(6), tree$edge[, 2])
+  expect_equal(df$branch.length[1:6], tree$edge.length[tip_edge])
+  expect_identical(df$parent[1:6], tree$edge[tip_edge, 1])
+  expect_identical(names(node_info(taijitree(tree, branch.length = "none", verbose = FALSE)))[1:5],
+                   names(df)[1:5])
+})
+
+test_that("node_info() 保留 treedata 注释并跟随剪枝", {
+  p <- taijitree(taiji_example_codeml_tree, verbose = FALSE)
+  df <- node_info(p)
+  expect_true(all(c("dN", "dS", "dN_vs_dS") %in% names(df)))
+  expect_identical(nrow(df), 28L)
+  pruned <- remove_tip(p, "K")
+  dfp <- node_info(pruned)
+  expect_false("K" %in% dfp$label)
+  expect_identical(nrow(dfp), nrow(pruned$layout_data))
+  expect_equal(dfp$dN[match("N", dfp$label)], df$dN[match("N", df$label)])
+})
+
+test_that("node_info() 在折叠后仍返回全部节点及原始标签", {
+  set.seed(1)
+  tr <- ape::rtree(30)
+  p <- taijitree(tr, verbose = FALSE)
+  expect_identical(node_info(add_tree(p, collapse_nodes = 35)), node_info(p))
+  edited <- remove_tip(p, "t3")
+  expect_identical(node_info(add_tree(edited, collapse_nodes = 40)), node_info(edited))
+})
+
+test_that("node_info() 无参数时用最近打印的概览，name 写入变量且不覆盖用户变量", {
+  tree <- ape::rtree(4)
+  p <- taijitree(tree)
+  suppressMessages(print(p))
+  expect_identical(node_info(), node_info(p))
+  env <- new.env()
+  expect_message(out <- withVisible(node_info(name = "taiji_nodes", envir = env)),
+                 "`taiji_nodes`: 7 nodes")
+  expect_false(out$visible)
+  expect_identical(env$taiji_nodes, node_info(p))
+  p2 <- taijitree(ape::rtree(3))
+  suppressMessages(node_info(p2, name = "taiji_nodes", envir = env))
+  expect_identical(env$taiji_nodes, node_info(p2))
+  env$taiji_nodes$label <- "edited"
+  suppressMessages(node_info(p, name = "taiji_nodes", envir = env))
+  expect_identical(unique(env$taiji_nodes$label), "edited")
+  expect_identical(env$taiji_nodes_2, node_info(p))
+  env$mine <- 1
+  suppressMessages(node_info(p, name = "mine", envir = env))
+  expect_identical(env$mine, 1)
+  expect_identical(env$mine_2, node_info(p))
+  expect_error(node_info(p, name = "1bad", envir = env), "syntactic")
+  local({
+    old <- .taiji_state$cards
+    on.exit(.taiji_state$cards <- old)
+    .taiji_state$cards <- NULL
+    expect_error(node_info(), "No `taijitree` overview")
+  })
+  expect_error(node_info(tree), "must be a `taijitree`")
+})
+
+test_that("每张概览卡片绑定自己的树，只保留最近 10 张", {
+  old <- options(cli.hyperlink = FALSE, cli.hyperlink_run = NULL)
+  on.exit(options(old), add = TRUE)
+  card_of <- function(p) {
+    msg <- tryCatch(print(p), message = function(m) conditionMessage(m))
+    as.integer(sub('(?s).*card = ([0-9]+)\\).*', "\\1", msg, perl = TRUE))
+  }
+  a <- taijitree(ape::rtree(4))
+  b <- taijitree(ape::rtree(6))
+  ca <- card_of(a)
+  cb <- card_of(b)
+  expect_identical(cb, ca + 1L)
+  expect_identical(node_info(card = ca), node_info(a))
+  expect_identical(node_info(card = cb), node_info(b))
+  expect_identical(node_info(), node_info(b))
+  env <- new.env()
+  suppressMessages(node_info(name = "taiji_nodes", envir = env, card = ca))
+  expect_identical(env$taiji_nodes, node_info(a))
+  for (i in 1:9) suppressMessages(print(a))
+  expect_error(node_info(card = ca), "Overview .* is no longer kept")
+  expect_identical(node_info(card = cb), node_info(b))
+  expect_length(.taiji_state$cards, 10L)
+  expect_error(node_info(card = "x"), "single overview number")
+})
+
+test_that("概览卡片给出把全部节点存为变量的入口", {
+  tree <- ape::rtree(5)
+  old <- options(cli.hyperlink = FALSE, cli.hyperlink_run = NULL)
+  on.exit(options(old), add = TRUE)
+  expect_message(print(taijitree(tree)),
+                 'Show all 9 nodes as taiji_nodes: node_info(name = "taiji_nodes", card = ', fixed = TRUE)
+  options(cli.hyperlink = TRUE, cli.hyperlink_run = TRUE)
+  expect_message(print(taijitree(tree)),
+                 'x-r-run:taijitree::node_info(name = "taiji_nodes", card = ', fixed = TRUE)
+})
+
+test_that("taijitree() 把 parent/node 树表还原为 treedata，保留标签、枝长与注释", {
+  skip_if_not_installed("treeio")
+  orig <- taiji_example_codeml_tree
+  tbl <- treeio::as_tibble(orig)
+  ref <- node_info(taijitree(orig, verbose = FALSE))
+  expect_identical(node_info(taijitree(tbl, verbose = FALSE)), ref)
+  csv <- tempfile(fileext = ".csv")
+  on.exit(unlink(csv), add = TRUE)
+  utils::write.csv(as.data.frame(tbl), csv, row.names = FALSE)
+  back <- utils::read.csv(csv, stringsAsFactors = FALSE)
+  expect_false(inherits(back, "tbl_tree"))
+  p <- expect_silent(taijitree(back, verbose = FALSE))
+  expect_equal(node_info(p), ref)
+  expect_true(all.equal(treeio::as.phylo(orig), p$tree))
+  edited <- as.data.frame(tbl)
+  edited$label[edited$label %in% "K"] <- "K_new"
+  edited$branch.length[edited$node == 2] <- 0.5
+  q <- node_info(taijitree(edited, verbose = FALSE))
+  expect_identical(q$label[1], "K_new")
+  expect_identical(q$branch.length[2], 0.5)
+  expect_equal(q$dN, ref$dN)
+  topo <- as.data.frame(tbl)[, c("parent", "node", "label")]
+  expect_identical(taijitree(topo, verbose = FALSE)$tree$tip.label, treeio::as.phylo(orig)$tip.label)
+})
+
+test_that("taijitree() 接受没有 label 列的 parent/node 表", {
+  p <- taijitree(data.frame(parent = c(5, 5, 6, 6, 5, 5), node = 1:6), verbose = FALSE)
+  expect_identical(length(p$tree$tip.label), 4L)
+  expect_identical(p$tree$Nnode, 2L)
+  expect_true(all(is.na(node_info(p)$label)))
+})
+
+test_that("taijitree() 拒绝不成树的 parent/node 表", {
+  skip_if_not_installed("treeio")
+  tbl <- as.data.frame(treeio::as_tibble(taiji_example_codeml_tree))
+  two_roots <- tbl
+  two_roots$parent[two_roots$node == 17] <- 17L
+  expect_error(taijitree(two_roots, verbose = FALSE), "exactly one root")
+  dup <- tbl
+  dup$node[2] <- 1L
+  expect_error(taijitree(dup, verbose = FALSE), "duplicated")
+  orphan <- tbl
+  orphan$parent[1] <- 99L
+  expect_error(taijitree(orphan, verbose = FALSE), "not in `node`")
+  na_node <- tbl
+  na_node$node[3] <- NA
+  expect_error(taijitree(na_node, verbose = FALSE), "whole numbers")
+  bad_bl <- tbl
+  bad_bl$branch.length <- "a"
+  expect_error(taijitree(bad_bl, verbose = FALSE), "must be numeric")
+  shuffled <- tbl
+  tip <- shuffled$node == 1
+  root <- shuffled$parent == shuffled$node
+  shuffled$node[tip] <- 16L
+  shuffled$node[root] <- 1L
+  shuffled$parent[shuffled$parent == 16L & !root] <- 1L
+  shuffled$parent[root] <- 1L
+  expect_error(taijitree(shuffled, verbose = FALSE), "tips must be numbered")
 })

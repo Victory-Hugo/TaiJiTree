@@ -1,0 +1,35 @@
+project:
+  render: ["*.qmd"]
+
+format:
+  html:
+    theme:
+      light: [theme.scss, theme-light.scss]
+      dark: [theme.scss, theme-dark.scss]
+    respect-user-color-scheme: true
+    highlight-style:
+      light: github-light
+      dark: github-dark
+    include-in-header: includes/favicon.html
+    include-before-body: includes/brand.html
+    toc: true
+    toc-depth: 2
+    code-copy: true
+    embed-resources: true
+
+execute:
+  warning: false
+  message: false
+
+knitr:
+  opts_chunk:
+    collapse: true
+    comment: "#>"
+    dev: ragg_png
+    dpi: 144
+    fig.retina: 2
+    fig.width: 5
+    fig.height: 3.5
+    fig.align: center
+    dev.args:
+      bg: white

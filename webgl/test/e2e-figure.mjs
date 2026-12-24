@@ -95,7 +95,7 @@ cat("LABELS:", pp$x$get_labels()[!is.na(b)], "\\n")
 `);
 const rLabels = ref.split("\n").find((l) => l.startsWith("LABELS:")).slice(7).trim().split(" ");
 assert.deepEqual(studioLabels.filter((s) => /^[-\d.e+]+$/.test(s)), rLabels, "刻度标签与 R 一致");
-assert.ok(svg.includes(">x</text>"), "坐标轴标题 x");
+assert.ok(!svg.includes(">x</text>"), "坐标轴不显示内部列名 x");
 
 // Background colour: used by the picture, SVG and PDF.
 await page.evaluate(() => window.taijitree.setTheme({ bgcolor: "#EEF2FF" }));

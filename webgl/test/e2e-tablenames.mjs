@@ -103,6 +103,12 @@ await openMenu();
 await page.locator(".dv-menu .dv-pick", { hasText: /^a \(2\)/ }).click();
 let [dl] = await Promise.all([page.waitForEvent("download"), page.click("#dvCsv")]);
 assert.equal(dl.suggestedFilename(), "a_2_edited.csv");
+// Reference both edited inputs in the plot.
+await page.evaluate(pie => {
+  const a = window.taijitree;
+  a.setLayerParams(pie, { data: "t1" });
+  a.addLayer("node_pie", { ...a.layers.find(l => l.id === pie).params, data: "t2" });
+}, pie);
 [dl] = await Promise.all([page.waitForEvent("download"), page.click("#dvZip")]);
 const zip = join(dir, "b.zip");
 await dl.saveAs(zip);

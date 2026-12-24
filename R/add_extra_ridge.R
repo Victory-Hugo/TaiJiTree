@@ -42,7 +42,7 @@ extra_panel_axis <- function(x) {
   n <- length(tree$tip.label)
   shown <- visible_tip_data(x$layout_data)$node
   edge <- ape::reorder.phylo(tree, "cladewise")$edge
-  order <- edge[edge[, 2] <= n, 2]
+  order <- node_id(x, edge[edge[, 2] <= n, 2])
   node <- order[order %in% shown]
   xs <- c(x$layout_data$x, x$collapse_data$x)
   ys <- c(x$layout_data$y, x$collapse_data$y)
@@ -53,7 +53,7 @@ extra_panel_axis <- function(x) {
   step <- if (span > 0 && k > 0) span / k else 1
   top <- max(ys, na.rm = TRUE)
   list(kind = "panel", half = step / 2, node = node, pos = top - (seq_len(k) - 0.5) * step,
-       depth = if (w > 0) w else 1, x0 = x0, n_tip = k * step, labels = tree$tip.label)
+       depth = if (w > 0) w else 1, x0 = x0, n_tip = k * step, labels = tip_labels_by_id(x))
 }
 
 extra_ridge_frames <- function(p, axis, tr) {

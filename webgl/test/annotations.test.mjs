@@ -393,3 +393,26 @@ test("highlight absolute endpoints cannot reverse; expansion affects linear and 
     }
   }
 });
+
+test("只画部分节点的点与标签图层：配置往返保持节点，R 代码优先用原 data 代码，否则按节点筛选", async () => {
+  const { makeLayer } = await import("../src/layers.js");
+  const app = fakeApp({ kind: "newick", name: "t.nwk", newick: NEWICK });
+  const { tree } = app;
+  const tips = [byLabel(tree, "a"), byLabel(tree, "c")];
+  const inner = [byLabel(tree, "y")];
+  app.layers = stack([
+    makeLayer("tip_points", { size: "auto", shape: 16, nodes: tips }),
+    makeLayer("node_labels", { fontsize: "auto", hjust: 1, nodes: inner, codeData: "filter_rows(dN > 0.001)" }),
+  ]);
+  const cfg = getConfig(app);
+  const copy = fakeApp({ ...app.source });
+  applyConfig(copy, JSON.parse(JSON.stringify(cfg)));
+  assert.deepEqual(copy.layers.find((l) => l.type === "tip_points").params.nodes, tips);
+  assert.deepEqual(copy.layers.find((l) => l.type === "node_labels").params.nodes, inner);
+  assert.deepEqual(getConfig(copy), cfg);
+  const { code } = generateR(cfg);
+  assert.match(code, /add_tip_points\(data = filter_rows\(node %in% c\(which\(tree\$tip.label == "a"\), which\(tree\$tip.label == "c"\)\)\)\)/);
+  assert.match(code, /add_node_labels\(data = filter_rows\(dN > 0.001\)\)/);
+  app.layers = stack([makeLayer("tip_points", { size: "auto", shape: 16 })]);
+  assert.doesNotMatch(generateR(getConfig(app)).code, /data =/);
+});

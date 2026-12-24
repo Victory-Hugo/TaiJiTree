@@ -303,15 +303,15 @@ export function keyIssues(table, dataBy, treeKeys) {
 
 const csvField = (s) => (/[",\n\r]/.test(s) || /^\s|\s$/.test(s) ? `"${s.replace(/"/g, '""')}"` : s);
 
-// Export a table as CSV: missing values are written as NA (read back as missing by readr), numbers with 15 significant digits as in R so round trips are exact.
-export function tableToCsv(table) {
+// The viewer uses display precision. Portable snapshots supply a missing token and retain all numeric digits.
+export function tableToCsv(table, missing = null) {
   const lines = [table.columns.map((c) => csvField(c.name)).join(",")];
   for (let r = 0; r < table.nrow; r++) {
     let line = "";
     for (let c = 0; c < table.columns.length; c++) {
       const col = table.columns[c];
       const v = col.values[r];
-      line += (c ? "," : "") + (v == null ? "NA" : csvField(formatCell(col, v)));
+      line += (c ? "," : "") + (v == null ? (missing ?? "NA") : missing && col.type === "num" ? String(v) : missing && v === "" ? '""' : csvField(formatCell(col, v)));
     }
     lines.push(line);
   }
@@ -356,20 +356,27 @@ function crc32(bytes) {
   return (c ^ 0xffffffff) >>> 0;
 }
 
-// files: [{ name, text }] -> Uint8Array (UTF-8 file names, uncompressed).
+// Uncompressed ZIP with UTF-8 names and text or binary entries.
 export function zipStore(files) {
   const enc = new TextEncoder();
+  const seen = new Set();
+  if (!files.length || files.length > 65535) throw new Error("Invalid ZIP entry count");
   const parts = [];
   const central = [];
   let offset = 0;
   for (const f of files) {
     const name = enc.encode(f.name);
-    const data = enc.encode(f.text);
+    const key = f.name.normalize("NFC").toLowerCase();
+    if (!name.length || name.length > 65535 || key.split("/").some(s => !s || s === "." || s === "..") || /[\\:\x00-\x1f]|[. ]$/.test(key) || seen.has(key)) throw new Error("Invalid or duplicate ZIP filename");
+    seen.add(key);
+    const data = f.bytes ?? enc.encode(f.text);
+    if (offset + data.length > 512 * 1024 ** 2) throw new Error("ZIP exceeds 512 MiB");
     const crc = crc32(data);
     const head = new DataView(new ArrayBuffer(30));
     head.setUint32(0, 0x04034b50, true);
     head.setUint16(4, 20, true);
     head.setUint16(6, 0x0800, true);
+    head.setUint16(12, 33, true);
     head.setUint32(14, crc, true);
     head.setUint32(18, data.length, true);
     head.setUint32(22, data.length, true);
@@ -380,6 +387,7 @@ export function zipStore(files) {
     dir.setUint16(4, 20, true);
     dir.setUint16(6, 20, true);
     dir.setUint16(8, 0x0800, true);
+    dir.setUint16(14, 33, true);
     dir.setUint32(16, crc, true);
     dir.setUint32(20, data.length, true);
     dir.setUint32(24, data.length, true);

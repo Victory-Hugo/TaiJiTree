@@ -2,7 +2,7 @@
 # share one builder, so layers rebuilt after a colour or curvature change match the first drawing.
 
 # Local colour of each node's clade: rules override from the largest clade to the smallest, so a child clade overrides its parent;
-# nodes covered by no rule are NA. A rule covers the incoming branch of the clade root, all descendant branches and internal connectors.
+# nodes covered by no rule are NA. Indexed by stable node number. A rule covers the incoming branch of the clade root, all descendant branches and internal connectors.
 clade_color_values <- function(x) {
   rules <- x$clade_colors
   if (is.null(rules) || nrow(rules) == 0L) return(NULL)
@@ -19,7 +19,10 @@ clade_color_values <- function(x) {
                               kids = kids)
     eff[nodes] <- rules$color[i]
   }
-  eff
+  ids <- node_ids_of(x)
+  out <- rep(NA_character_, max(ids))
+  out[ids] <- eff
+  out
 }
 
 # Rows overridden by a local colour are no longer drawn by the original mapping: the base layer keeps all rows (colour scales and legends unchanged),
@@ -189,10 +192,11 @@ redraw_branches <- function(x, relayout = TRUE) {
                           daylight_max_iter = x$layout_params$daylight_max_iter,
                           daylight_tolerance = x$layout_params$daylight_tolerance,
                           curvature = x$branch_curvature %||% 0,
-                          centered = if (isTRUE(x$layout_params$collapse_isosceles)) x$collapse_state$nodes else integer(0))
+                          centered = if (isTRUE(x$layout_params$collapse_isosceles)) node_index_of(x, x$collapse_state$nodes) else integer(0))
     attr(lay, "layout") <- x$layout
-    lay <- apply_auto_collapse(lay, x$layout_tree, x$collapse_state,
-                               x$layout_params$collapse_shape %||% "max")
+    ids <- node_ids_of(x)
+    lay <- apply_auto_collapse(relabel_layout(lay, ids), x$layout_tree, x$collapse_state,
+                               x$layout_params$collapse_shape %||% "max", ids)
     x$segments <- merge_node_data(lay$segments, x$node_data)
     x$arcs <- merge_node_data(lay$arcs, x$node_data, "group")
     x$curves <- merge_node_data(lay$curves, x$node_data)
@@ -251,30 +255,34 @@ scale_levels <- function(values) {
   sort(unique(values[!is.na(values)]))
 }
 
-# Dominant level of internal nodes (length equals the number of nodes, NA for tips).
-dominant_branch_values <- function(tree, node_data, visible_values, var,
+# Dominant level of internal nodes, indexed by stable node number (NA for tips).
+dominant_branch_values <- function(x, node_data, visible_values, var,
                                    extra = NULL) {
-  total <- length(tree$tip.label) + tree$Nnode
   if (!var %in% names(node_data)) {
     stop("`internal_dominant_color` needs the annotation column `", var,
          "` in the tree data.", call. = FALSE)
   }
-  full <- node_data[[var]][match(seq_len(total), node_data$node)]
-  dominant_node_values(tree, full, scale_levels_with(visible_values, extra))
+  ids <- node_ids_of(x)
+  full <- node_data[[var]][match(ids, node_data$node)]
+  dominant <- dominant_node_values(x$tree, full, scale_levels_with(visible_values, extra))
+  out <- rep(NA_character_, max(ids))
+  out[ids] <- as.character(dominant)
+  out
 }
 
 # Replace the mapped column of internal nodes in the branch table by the dominant level (tip rows unchanged).
 apply_dominant_branch_color <- function(x, var) {
-  n <- length(x$tree$tip.label)
-  dominant <- dominant_branch_values(x$tree, x$node_data, x$layout_data[[var]],
+  dominant <- dominant_branch_values(x, x$node_data, x$layout_data[[var]],
                                      var, x$branch_color$extra)
+  n <- length(x$tree$tip.label)
+  internal <- node_id(x, seq.int(n + 1L, n + x$tree$Nnode))
   override <- function(dat, key) {
     column <- plot_color_column(dat, var)
     if (nrow(dat) == 0L || !column %in% names(dat) || !key %in% names(dat)) {
       return(dat)
     }
     id <- dat[[key]]
-    inner <- id > n
+    inner <- id %in% internal
     col <- dat[[column]]
     new <- as.character(col)
     new[inner] <- dominant[id[inner]]

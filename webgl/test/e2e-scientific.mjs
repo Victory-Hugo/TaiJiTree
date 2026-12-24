@@ -14,6 +14,7 @@ try {
   const errors = [];
   page.on("pageerror", e => errors.push(e.message));
   await page.goto(pathToFileURL(join(root, "index.html")).href + "?legacyFixture");
+  page.on("dialog", d => /example|示例/.test(d.message()) ? d.accept() : d.dismiss());
   for (const [key, n, layout, annotation] of [["codeml", 15, "rectangular", "root_point"], ["life", 1500, "dendrogram", "extra_tile"], ["bacteria", 1200, "inward_circular", "extra_heatmap"], ["virus", 1610, "slanted", "extra_heatmap"]]) {
     await page.evaluate(k => { document.querySelector("#scientificExample").value = k; document.querySelector("#loadExample").click(); }, key);
     await page.waitForFunction(([count, kind, type]) => window.taijitree?.tree?.n === count && window.taijitree?.layout === kind && window.taijitree?.layers.some(l => l.type === type), [n, layout, annotation], { timeout: 120000 });

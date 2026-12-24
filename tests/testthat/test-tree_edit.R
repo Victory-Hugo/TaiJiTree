@@ -88,7 +88,7 @@ test_that("internal annotations follow their branches; tips keep their own", {
   for (spec in list(list(tips = c("d", "e")), list(tips = "i", branch = TRUE),
                     list(tips = c("c", "h"), branch = TRUE, position = 0.3))) {
     r <- do.call(adjust_reroot, c(list(p), spec))
-    nd <- r$node_data[match(seq_len(nrow(r$layout_data)), r$node_data$node), ]
+    nd <- r$node_data[match(node_ids_of(r), r$node_data$node), ]
     tips <- r$tree$tip.label
     # tips: the value belongs to the tip label
     expect_equal(nd$value[seq_along(tips)],
@@ -107,7 +107,7 @@ test_that("internal annotations follow their branches; tips keep their own", {
 test_that("adjust_reroot validates its arguments and the drawing state", {
   p <- taijitree(edit_tree(), verbose = FALSE)
   expect_error(adjust_reroot(p, node = 1), "internal")
-  expect_error(adjust_reroot(p, node = 99), "node numbers")
+  expect_error(adjust_reroot(p, node = 99), "not a node number")
   expect_error(adjust_reroot(p), "exactly one")
   expect_error(adjust_reroot(p, node = 7, tips = "a"), "exactly one")
   expect_error(adjust_reroot(p, tips = "zzz"), "not found")
@@ -254,7 +254,7 @@ test_that("adjust_prune extracts an independent, complete subtree", {
   expect_s3_class(ggplot2::ggplot_build(drawn$plot), "ggplot2::ggplot_built")
   expect_equal(nrow(drawn$layout_data), length(sub$tree$tip.label) + sub$tree$Nnode)
   # pruning a drawn object, and pruning again
-  again <- adjust_prune(drawn, node = length(sub$tree$tip.label) + 2L)
+  again <- adjust_prune(drawn, node = node_id(sub, length(sub$tree$tip.label) + 2L))
   expect_s3_class(again, "taijitree")
   expect_false(isTRUE(again$has_tree))
   expect_error(adjust_prune(p, node = 1), "internal")
@@ -364,7 +364,7 @@ test_that("node labels and node data follow the kept nodes", {
   r <- remove_tip(p, "e")
   tr <- r$tree
   n <- length(tr$tip.label)
-  ids <- r$node_data$id[match(seq_len(n + tr$Nnode), r$node_data$node)]
+  ids <- r$node_data$id[match(node_ids_of(r), r$node_data$node)]
   labs <- tr$node.label
   expect_false("N3" %in% labs)
   expect_identical(ids[n + which(labs == "N1")], "n11")
@@ -415,7 +415,7 @@ test_that("removal errors are explicit", {
   expect_error(remove_clade(p, node = 10), "root")
   expect_error(remove_clade(p, tips = letters[1:9]), "root")
   expect_error(remove_clade(p, node = 3), "internal")
-  expect_error(remove_clade(p, node = 99), "node numbers")
+  expect_error(remove_clade(p, node = 99), "not a node number")
   expect_error(remove_clade(p), "exactly one")
   expect_error(remove_clade(p, node = 11, tips = c("a", "b")), "exactly one")
   expect_error(remove_clade(p, tips = "a"), "remove_tip")

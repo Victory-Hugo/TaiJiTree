@@ -89,12 +89,18 @@ export function localId(app, id) {
   return null;
 }
 
-const shape = (t) => `${t?.nrow}\u0000${t?.columns.map((c) => c.name).join("\u0000")}`;
-// The same unedited table from the same origin: a built-in file, or the same R object (as R sends it with each panel).
 function sameSource(d, ds) {
-  if (d.edited || ds.edited) return false;
-  if (ds.builtin) return d.builtin === ds.builtin && (d.example ?? null) === (ds.example ?? null) && (d.sheet ?? null) === (ds.sheet ?? null);
-  return !!ds.expr && d.expr === ds.expr && shape(d.table) === shape(ds.table);
+  if (d.edited || ds.edited || d.table.edited || ds.table.edited) return false;
+  if ((d.sheet ?? null) !== (ds.sheet ?? null) || (d.path ?? null) !== (ds.path ?? null)) return false;
+  if (d.builtin || ds.builtin) {
+    if (d.builtin !== ds.builtin || (d.example ?? null) !== (ds.example ?? null)) return false;
+  } else if (!ds.expr || d.expr !== ds.expr) return false;
+  const a = d.table, b = ds.table;
+  const equal = (x, y) => x === y || (x != null && x.length === y?.length && x.every((v, i) => Object.is(v, y[i])));
+  return a === b || (a.nrow === b.nrow && a.columns.length === b.columns.length && a.columns.every((c, i) => {
+    const other = b.columns[i];
+    return c.name === other.name && c.type === other.type && equal(c.levels, other.levels) && equal(c.values, other.values);
+  }));
 }
 
 // Keeps a tree panel's tables and the figure's datasets in step. Tables the engine got on its own (a restored project,

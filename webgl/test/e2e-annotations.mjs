@@ -183,7 +183,7 @@ ${text.replace(/^library\(taijitree\)\n/, "").replace(/^taijitree\(/m, "g <- tai
 a <- g$annotations
 cat("TYPES:", vapply(a, function(z) z$type, ""), "\\n")
 cat("FILL:", a[[1]]$fill, "\\n")
-cat("TIPS1:", sort(tree$tip.label[highlight_descendant_nodes(tree, a[[1]]$node)[highlight_descendant_nodes(tree, a[[1]]$node) <= length(tree$tip.label)]]), "\\n")
+cat("TIPS1:", sort(tree$tip.label[highlight_descendant_nodes(g, a[[1]]$node)[highlight_descendant_nodes(g, a[[1]]$node) <= length(tree$tip.label)]]), "\\n")
 cat("LABEL:", a[[2]]$label, "\\n")
 cat("HLPARAMS:", a[[1]]$alpha, a[[1]]$border, "\\n")
 cat("LBPARAMS:", a[[2]]$bar_offset, a[[2]]$label_offset, a[[2]]$angle, a[[2]]$color, "\\n")

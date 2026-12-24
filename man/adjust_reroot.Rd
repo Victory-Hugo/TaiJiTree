@@ -16,7 +16,8 @@ adjust_reroot(
 \arguments{
 \item{x}{A \code{taijitree} object without a tree layer.}
 
-\item{node}{New root node or child of the selected branch.}
+\item{node}{New root node or child of the selected branch, numbered as in the
+input tree.}
 
 \item{tips}{Tip labels identifying the most recent common ancestor (MRCA).}
 

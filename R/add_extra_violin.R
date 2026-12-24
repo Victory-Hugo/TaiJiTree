@@ -133,7 +133,7 @@ extra_violin_spec <- function(spec, palette, saturation) {
 # `smoothing_given` names the raw-data arguments the caller set explicitly (warned about with `stats`).
 extra_density_curves <- function(x, dat, value_expr, stats, scale, bw, adjust, trim, points,
                                  smoothing_given, caller, noun) {
-  tips <- x$tree$tip.label
+  tips <- tip_labels_by_id(x)
   dropped <- integer(0)
   stat_cols <- NULL
   if (is.null(stats)) {

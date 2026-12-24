@@ -6,7 +6,7 @@ import { createScene, LAYOUTS, CURVATURE_LAYOUTS } from "./scene.js";
 import { createRenderer, WEDGE_DEFAULT } from "./renderer.js";
 import { View, figurePx } from "./view.js";
 import { t as tr } from "./i18n.js";
-import { MAX_INLINE_NEWICK, getConfig, applyConfig, nodeResolver } from "./config.js";
+import { getConfig, applyConfig, nodeResolver } from "./config.js";
 import { LINETYPES, linetypeName } from "./linetypes.js";
 import { checkCladeId, cladeEntries, inheritClades, nextCladeNumber, resolveCladeMap } from "./clades.js";
 import { keyString } from "./table.js";
@@ -356,7 +356,6 @@ export class App {
   async load(text, { worker = false, name = null, format = "auto", treeIndex = 0 } = {}) {
     const t0 = performance.now();
     const detected = format === "auto" ? detectTreeFormat(text, name ?? "") : format;
-    this.source = { kind: "newick", name, ...(detected !== "newick" ? { format: detected, treeIndex } : {}), newick: text.length <= MAX_INLINE_NEWICK ? text : null, ladderize: false, right: false };
     const timings = {};
     if (worker && detected !== "phyloxml") {
       const res = await runWorker(text, this.layout === "rectangular" || this.layout === "dendrogram", { format: detected, name, treeIndex });
@@ -378,6 +377,7 @@ export class App {
       timings.layout = performance.now() - t;
       this.prebuilt = null;
     }
+    this.source = { kind: "newick", name, ...(detected !== "newick" ? { format: detected, treeIndex } : {}), newick: text, ladderize: false, right: false };
     return this.finish(timings, t0);
   }
 
@@ -820,7 +820,8 @@ export class App {
         this.built.set(layer.id, { targets: textTargets(tree, lay, this.textMeta(layer.params), layer.params) });
       } else if (type.rendering === "gl") {
         const p = layer.params;
-        const group = layer.type === "tip_points" ? pointGroup(scene, tree, lay, p, false, null, layer.id) : pointGroup(scene, tree, lay, p, true, layer.type === "root_point" ? [tree.root] : null, layer.id);
+        const only = layer.type === "root_point" ? [tree.root] : (p.nodes ?? null);
+        const group = pointGroup(scene, tree, lay, p, layer.type !== "tip_points", only, layer.id);
         this.built.set(layer.id, { group });
       }
     }
@@ -2105,7 +2106,7 @@ export class App {
     const parts = [];
     for (const { type, visible, params: p } of this.layers) {
       if (!visible) continue;
-      if (type === "tip_labels" || type === "node_labels") parts.push(type);
+      if (type === "tip_labels" || type === "node_labels") parts.push(p.nodes ? `${type}:${token(p.nodes)}` : type);
       else if (type === "branch_lengths" && BRANCH_LENGTH_LAYOUTS.includes(this.layout)) parts.push(`${type}:${p.digits}`);
       else if (type === "annotation_text") parts.push(JSON.stringify([type, p.scope, p.nodes, p.source, p.text, p.field, p.annotation, p.digits, p.left, p.right, p.sep, p.values, token(this.textMeta(p))]));
       else if (type === "clade_label") parts.push(JSON.stringify([type, p.nodes[0], p.label]));
@@ -2125,12 +2126,15 @@ export class App {
     const done = new Set();
     for (const { type, visible, params: p } of this.layers) {
       if (!visible) continue;
-      const part = type === "branch_lengths" ? `${type}:${p.digits}` : type === "tip_labels" || type === "node_labels" ? type : null;
+      const part = type === "branch_lengths" ? `${type}:${p.digits}` : type === "tip_labels" || type === "node_labels" ? (p.nodes ? `${type}:${token(p.nodes)}` : type) : null;
       if (part && done.has(part)) continue;
       if (part) done.add(part);
-      if (type === "tip_labels") for (let v = 0; v < t.n; v++) add(v, names?.[v] ?? labelOf(t, v), type);
-      else if (type === "node_labels") {
+      const drawn = p.nodes ? new Set(p.nodes) : null;
+      if (type === "tip_labels") {
+        for (let v = 0; v < t.n; v++) if (!drawn || drawn.has(v)) add(v, names?.[v] ?? labelOf(t, v), type);
+      } else if (type === "node_labels") {
         for (let v = t.n; v < t.N; v++) {
+          if (drawn && !drawn.has(v)) continue;
           const s = labelOf(t, v);
           add(v, s !== "" ? s : String(idOf(t, v)), type);
         }
